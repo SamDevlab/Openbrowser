@@ -2,6 +2,7 @@
 
 #include "aura_accessibility.h"
 #include "aura_motion.h"
+#include "chrome_localization.h"
 #include "core/navigation/internal_urls.h"
 #include "core/profiles/profile_manager.h"
 #include "core/session/browser_session.h"
@@ -115,6 +116,13 @@ TabStrip::TabStrip(
 TabStrip::~TabStrip() {
     *alive_token_ = false;
     session_.RemoveObserver(this);
+}
+
+void TabStrip::SetLocale(const core::localization::Locale locale) {
+    CEF_REQUIRE_UI_THREAD();
+    if (locale_ == locale) return;
+    locale_ = locale;
+    RebuildTabs();
 }
 
 CefRefPtr<CefPanel> TabStrip::View() const noexcept {
@@ -309,19 +317,24 @@ void TabStrip::RebuildTabs() {
 
         const bool is_active = active_id.has_value() && *active_id == tab.id;
         const bool is_discarded = tab.lifecycle == core::TabLifecycle::Discarded;
-        const std::string title_text = tab.title.empty() ? tab.url : tab.title;
+        std::string title_text = tab.title.empty() ? tab.url : tab.title;
+        if (core::navigation::IsNewTabUrl(tab.url)) {
+            title_text = ChromeText(locale_, "newtab.title");
+        } else if (tab.is_ephemeral && tab.url == core::navigation::kPrivateNewTabUrl) {
+            title_text = ChromeText(locale_, "chrome.tab.private");
+        }
 
         std::string status_suffix;
         if (is_active) {
-            status_suffix += " (active)";
+            status_suffix += " (" + ChromeText(locale_, "chrome.tab.status.active") + ")";
         }
         if (is_discarded) {
-            status_suffix += " (sleeping)";
+            status_suffix += " (" + ChromeText(locale_, "chrome.tab.status.sleeping") + ")";
         }
         if (tab.navigation_state == core::NavigationState::Loading) {
-            status_suffix += " (loading)";
+            status_suffix += " (" + ChromeText(locale_, "chrome.tab.status.loading") + ")";
         } else if (tab.navigation_state == core::NavigationState::Failed) {
-            status_suffix += " (load failed)";
+            status_suffix += " (" + ChromeText(locale_, "chrome.tab.status.failed") + ")";
         }
 
         std::string label = title_text + status_suffix;
@@ -331,15 +344,15 @@ void TabStrip::RebuildTabs() {
 
         std::string accessible_name = title_text;
         if (is_active) {
-            accessible_name += ", active tab";
+            accessible_name = ChromeTitleText(locale_, "chrome.tab.active", accessible_name);
         }
         if (is_discarded) {
-            accessible_name += ", sleeping";
+            accessible_name = ChromeTitleText(locale_, "chrome.tab.sleeping", accessible_name);
         }
         if (tab.navigation_state == core::NavigationState::Loading) {
-            accessible_name += ", loading";
+            accessible_name = ChromeTitleText(locale_, "chrome.tab.loading", accessible_name);
         } else if (tab.navigation_state == core::NavigationState::Failed) {
-            accessible_name += ", load failed";
+            accessible_name = ChromeTitleText(locale_, "chrome.tab.failed", accessible_name);
         }
 
         auto activate_delegate = CefRefPtr<CefButtonDelegate>(
@@ -350,7 +363,7 @@ void TabStrip::RebuildTabs() {
         aura::ConfigureActionButton(
             tab_btn,
             accessible_name,
-            is_active ? title_text + " - Active tab" : title_text,
+            is_active ? ChromeTitleText(locale_, "chrome.tab.active", title_text) : title_text,
             aura::kTabAccessibilityGroupId);
         panel_->AddChildView(tab_btn);
         layout_->SetFlexForView(tab_btn, 0);
@@ -366,14 +379,14 @@ void TabStrip::RebuildTabs() {
                 close_btn,
                 IconId::Close,
                 "",
-                "Close active tab " + title_text,
-                "Close active tab - Ctrl+W",
+                ChromeTitleText(locale_, "chrome.tab.close", title_text),
+                ChromeText(locale_, "chrome.tab.close_tip"),
                 aura::kTabAccessibilityGroupId);
             aura::EnableButtonMotion(close_btn);
             aura::ConfigureActionButton(
                 close_btn,
-                "Close active tab " + title_text,
-                "Close active tab - Ctrl+W",
+                ChromeTitleText(locale_, "chrome.tab.close", title_text),
+                ChromeText(locale_, "chrome.tab.close_tip"),
                 aura::kTabAccessibilityGroupId);
             panel_->AddChildView(close_btn);
             layout_->SetFlexForView(close_btn, 0);
@@ -388,14 +401,14 @@ void TabStrip::RebuildTabs() {
         new_tab_btn,
         IconId::Add,
         "",
-        "New tab",
-        "New tab - Ctrl+T",
+        ChromeText(locale_, "chrome.tab.new"),
+        ChromeText(locale_, "chrome.tab.new_tip"),
         aura::kTabAccessibilityGroupId);
     aura::EnableButtonMotion(new_tab_btn);
     aura::ConfigureActionButton(
         new_tab_btn,
-        "New tab",
-        "New tab - Ctrl+T",
+        ChromeText(locale_, "chrome.tab.new"),
+        ChromeText(locale_, "chrome.tab.new_tip"),
         aura::kTabAccessibilityGroupId);
     panel_->AddChildView(new_tab_btn);
     layout_->SetFlexForView(new_tab_btn, 0);
