@@ -93,8 +93,8 @@ std::string SettingValue(const Locale locale, const std::string_view key, const 
 }  // namespace
 
 void ApplyAuraPreferences(const core::BrowserSettings& settings) {
-    ApplyGlobalAuraSidebarState(settings.aura_sidebar_state);
     SetPanelLocale(SettingsLocale(settings));
+    ApplyGlobalAuraSidebarState(settings.aura_sidebar_state);
 
     if (auto* engine = CefBrowserEngine::ActiveInstance(); engine != nullptr) {
         engine->SetNewTabAppearance({
