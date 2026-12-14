@@ -125,6 +125,29 @@ void TestFocusQueueAndAudioProtection() {
     Require(!has_active, "Active tab is protected from discard");
 }
 
+void TestFocusNextPriority() {
+    using namespace openbrowser::core;
+    openbrowser::tests::FakeBrowserEngine engine;
+    BrowserSession session(engine);
+    FocusQueue queue;
+    session.OpenTab({.id = "next", .url = "https://next.test"}, true);
+    session.OpenTab({.id = "ordinary", .url = "https://ordinary.test"}, true);
+    session.OpenTab({.id = "active", .url = "https://active.test"}, true);
+    Require(queue.Enqueue({.id = "item", .url = "https://next.test", .tab_id = "next", .state = FocusState::Next}),
+            "focus next item enqueued");
+    TabDiscardConfig config;
+    config.max_alive_background_tabs = 1;
+    TabDiscardPolicy policy(config);
+    auto candidates = policy.SelectDiscardCandidates(session, &queue);
+    Require(candidates == std::vector<TabId>{"ordinary"}, "Focus Next is kept before an ordinary tab");
+    candidates = policy.SelectDiscardCandidates(session, &queue, MemoryPressureLevel::Critical);
+    Require(candidates == std::vector<TabId>{"ordinary", "next"}, "critical pressure still includes Focus Next");
+    config.prioritize_focus_queue_next = false;
+    policy.SetConfig(config);
+    candidates = policy.SelectDiscardCandidates(session, &queue);
+    Require(candidates == std::vector<TabId>{"next"}, "priority can be disabled");
+}
+
 void TestDiscardAndRevival() {
     using openbrowser::core::BrowserSession;
     using openbrowser::core::TabLifecycle;
@@ -152,6 +175,7 @@ int main() {
     TestTabActivationSequenceAndLRU();
     TestDiscardPolicyLimitsAndPressure();
     TestFocusQueueAndAudioProtection();
+    TestFocusNextPriority();
     TestDiscardAndRevival();
 
     if (failures != 0) {

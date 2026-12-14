@@ -58,6 +58,8 @@ A tab is a browser-domain object. Renderer handles are adapter details and must 
 
 The Focus Queue is not a vertical-tabs implementation. It is an ordered intent model. A queue item can reference a live tab, but can also retain only a URL/context and therefore survive tab suspension or discard.
 
+The core's [resource management policies](resource-management.md) describe deterministic tab selection and cache eviction planning.
+
 Initial invariants:
 
 - queue item IDs are unique;

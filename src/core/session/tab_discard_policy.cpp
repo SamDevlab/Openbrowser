@@ -20,6 +20,7 @@ std::vector<TabId> TabDiscardPolicy::SelectDiscardCandidates(
         TabId id;
         std::uint64_t lru_seq;
         std::size_t original_index;
+        bool focus_next;
     };
 
     std::vector<CandidateEntry> eligible;
@@ -40,26 +41,24 @@ std::vector<TabId> TabDiscardPolicy::SelectDiscardCandidates(
             continue;
         }
 
-        if (config_.protect_focus_queue_now && focus_queue != nullptr) {
-            bool is_active_focus = false;
+        bool is_active_focus = false;
+        bool is_next_focus = false;
+        if (focus_queue != nullptr) {
             for (const auto& item : focus_queue->Items()) {
-                if (item.state == FocusState::Now) {
-                    if (item.tab_id.has_value() && *item.tab_id == tab.id) {
-                        is_active_focus = true;
-                        break;
-                    }
-                    if (!item.url.empty() && item.url == tab.url) {
-                        is_active_focus = true;
-                        break;
-                    }
+                const bool matches = (item.tab_id.has_value() && *item.tab_id == tab.id) ||
+                                     (!item.url.empty() && item.url == tab.url);
+                if (!matches) {
+                    continue;
                 }
-            }
-            if (is_active_focus) {
-                continue;
+                is_active_focus |= config_.protect_focus_queue_now && item.state == FocusState::Now;
+                is_next_focus |= config_.prioritize_focus_queue_next && item.state == FocusState::Next;
             }
         }
+        if (is_active_focus) {
+            continue;
+        }
 
-        eligible.push_back({tab.id, tab.last_activated_sequence, i});
+        eligible.push_back({tab.id, tab.last_activated_sequence, i, is_next_focus});
     }
 
     if (eligible.empty()) {
@@ -67,6 +66,9 @@ std::vector<TabId> TabDiscardPolicy::SelectDiscardCandidates(
     }
 
     std::sort(eligible.begin(), eligible.end(), [](const CandidateEntry& a, const CandidateEntry& b) {
+        if (a.focus_next != b.focus_next) {
+            return !a.focus_next;
+        }
         if (a.lru_seq != b.lru_seq) {
             return a.lru_seq < b.lru_seq;
         }
