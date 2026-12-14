@@ -90,6 +90,23 @@ void TestExplicitPluralForms() {
             "plural interpolation supplies the count argument");
 }
 
+void TestSettingsInterfaceTranslations() {
+    constexpr std::array<std::string_view, 6> keys = {
+        "settings.personalization", "settings.appearance", "settings.behavior",
+        "settings.home_placeholder", "settings.search_empty", "settings.language_saved"};
+    for (const auto key : keys) {
+        const auto english = Translate(Locale::EnUs, key);
+        const auto portuguese = Translate(Locale::PtBr, key);
+        Require(english != key && portuguese != key && english != portuguese,
+                "Settings text is available in both languages");
+    }
+    constexpr std::array<Argument, 1> value = {{{"value", "Escuro"}}};
+    Require(Translate(Locale::PtBr, "settings.theme", value) == "Tema: Escuro",
+            "Settings labels interpolate the selected value");
+    Require(Translate(Locale::PtBr, "settings.value.dark") == "Escuro",
+            "Settings values are translated");
+}
+
 void TestNewTabInterfaceTranslations() {
     using MessagePair = std::pair<std::string_view, std::string_view>;
     constexpr std::array<MessagePair, 27> messages = {{
@@ -178,6 +195,7 @@ int main() {
     TestLanguagePreferenceResolution();
     TestTranslationAndFallback();
     TestExplicitPluralForms();
+    TestSettingsInterfaceTranslations();
     TestNewTabInterfaceTranslations();
     TestCatalogParityValidation();
     std::cout << "All localization tests passed successfully." << std::endl;

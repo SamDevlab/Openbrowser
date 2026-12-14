@@ -57,7 +57,12 @@ to en-US when no supported language is available. Explicit selections override
 the system language. The preference is applied at startup and when changed in
 Settings. Reload an already-open New Tab page to see the new language.
 
-The preference currently localizes New Tab only. Native browser controls and
-other pages retain their existing language. System language changes made while
+The preference localizes New Tab and the Settings panel, including its labels,
+field placeholders and status messages. Other browser controls and panels are
+being localized incrementally. System language changes made while
 the browser is running take effect when settings are next applied or the browser
 restarts.
+
+Settings messages live in `settings_en_us.inc` and `settings_pt_br.inc`, which
+are included in the built-in catalogs and checked by the same parity test.
+Use the named `{value}` placeholder for labels whose selected value changes.

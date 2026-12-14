@@ -7,6 +7,8 @@
 #include "include/views/cef_panel.h"
 
 #include <functional>
+#include <string>
+#include <utility>
 #include <vector>
 
 class CefBoxLayout;
@@ -81,6 +83,7 @@ private:
     CefRefPtr<CefTextfield> downloads_directory_field_;
     CefRefPtr<CefLabelButton> status_label_;
     std::vector<CefRefPtr<CefButtonDelegate>> delegates_;
+    std::vector<std::pair<CefRefPtr<CefLabelButton>, std::string>> static_labels_;
     VisibilityChangedCallback on_visibility_changed_;
 };
 
