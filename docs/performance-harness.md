@@ -35,6 +35,12 @@ py -3.11 scripts/performance_harness.py --mark render_complete
 
 Event names are `startup_complete`, `tab_created`, `session_restored`, and `render_complete`. Multiple `tab_created` events are counted; their first event supplies the initial tab timing. Markers use a monotonic clock shared by processes on the same host. The event directory is local measurement data and should not be committed.
 
+The desktop emits three markers when launched by this harness on Windows or Linux. `startup_complete` is recorded after the native window is shown. `tab_created` is recorded when CEF creates a browser surface, including restored or revived surfaces. `session_restored` is recorded after a nonempty saved session has been restored to the browser model. It does not wait for every restored page to load.
+
+The harness selects the matching native clock for the running Python interpreter. Windows Python versions may use either GetTickCount64 or QueryPerformanceCounter. Linux uses CLOCK_MONOTONIC. Unsupported clock implementations disable native markers. The desktop writes at most 1,024 records per process, and writes nothing without the harness environment.
+
+The desktop does not emit `render_complete` because a CEF load callback does not establish that pixels have been presented. An automation adapter may emit it after observing the fixture's actual rendering condition.
+
 ## Comparable runs
 
 For a future CEF versus experimental-renderer study, use the same host, power mode, fixture, automation steps, sampling interval, and idle window. Record build commit, compiler configuration, OS, CPU, memory, warm/cold cache state, and background workload alongside each report. Run multiple repetitions and report distributions. Keep startup, first-tab creation, session restore, rendering workload, and idle measurements separate. Do not compare the current process-tree report with standalone S3 compiler timings.

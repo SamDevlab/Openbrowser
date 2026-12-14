@@ -385,9 +385,23 @@ if(OPENBROWSER_BUILD_TESTS)
     add_test(NAME openbrowser.local_persistence COMMAND openbrowser_local_persistence_tests)
     add_test(NAME openbrowser.transient_panel_state COMMAND openbrowser_transient_panel_state_tests)
 
+    if(WIN32 OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        add_executable(openbrowser_performance_events_tests
+            tests/performance_events_tests.cpp
+            apps/desktop/performance_events.cpp)
+        target_compile_features(openbrowser_performance_events_tests PRIVATE cxx_std_20)
+        add_test(NAME openbrowser.performance_events COMMAND openbrowser_performance_events_tests)
+        add_test(NAME openbrowser.performance_events_disabled
+            COMMAND openbrowser_performance_events_tests --disabled)
+    endif()
+
     # M8 compatibility harness protocol and local-fixture integration test.
     find_package(Python3 COMPONENTS Interpreter QUIET)
     if(Python3_Interpreter_FOUND)
+        add_test(
+            NAME openbrowser.performance_harness
+            COMMAND ${Python3_EXECUTABLE}
+                    "${CMAKE_CURRENT_SOURCE_DIR}/tests/performance_harness_tests.py")
         add_test(
             NAME openbrowser.compatibility_harness
             COMMAND ${Python3_EXECUTABLE}

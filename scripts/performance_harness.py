@@ -19,6 +19,18 @@ from typing import Any
 EVENTS = {"startup_complete", "tab_created", "session_restored", "render_complete"}
 
 
+def native_clock_name(platform_name: str, implementation: str) -> str:
+    """Select the native clock matching Python's monotonic timestamps."""
+    if platform_name == "win32":
+        return {
+            "GetTickCount64()": "windows_tick",
+            "QueryPerformanceCounter()": "windows_qpc",
+        }.get(implementation, "")
+    if platform_name.startswith("linux") and implementation == "clock_gettime(CLOCK_MONOTONIC)":
+        return "posix_monotonic"
+    return ""
+
+
 def _linux_processes(proc_root: Path = Path("/proc")) -> dict[int, dict[str, int]]:
     processes: dict[int, dict[str, int]] = {}
     for entry in proc_root.iterdir():
@@ -276,6 +288,9 @@ def run_harness(command: list[str], output: Path, duration: float, interval: flo
     launch_ns = time.monotonic_ns()
     child_env = os.environ.copy()
     child_env["OPENBROWSER_PERF_RUN_DIR"] = str(run_dir)
+    child_env["OPENBROWSER_PERF_CLOCK"] = native_clock_name(
+        sys.platform, time.get_clock_info("monotonic").implementation
+    )
     started_utc = dt.datetime.now(dt.timezone.utc).isoformat()
     child = subprocess.Popen(command, env=child_env)
     samples = []
