@@ -402,7 +402,7 @@ constexpr char kNewTabHtmlTemplate[] = R"html(<!doctype html>
     }
 
     .customize-title {
-      color: #858796;
+      color: var(--aura-muted);
       font-size: 10px;
       letter-spacing: 0.10em;
       text-transform: uppercase;
@@ -461,7 +461,7 @@ constexpr char kNewTabHtmlTemplate[] = R"html(<!doctype html>
 
     .preview-note {
       margin: 0;
-      color: #6f7180;
+      color: var(--aura-muted);
       font-size: 10px;
       line-height: 1.45;
     }
