@@ -4,6 +4,8 @@
 #include <cstdlib>
 #include <iostream>
 #include <string>
+#include <string_view>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -74,6 +76,50 @@ void TestExplicitPluralForms() {
             "plural interpolation supplies the count argument");
 }
 
+void TestNewTabInterfaceTranslations() {
+    using MessagePair = std::pair<std::string_view, std::string_view>;
+    constexpr std::array<MessagePair, 27> messages = {{
+        {"newtab.title", "Nova aba"},
+        {"newtab.tagline", "Seu navegador, seu espa\u00e7o."},
+        {"newtab.search.label", "Pesquise na barra de endere\u00e7os"},
+        {"newtab.search.title", "Pesquise ou insira um endere\u00e7o"},
+        {"newtab.search.hint", "Comece a digitar - a barra de endere\u00e7os j\u00e1 est\u00e1 em foco."},
+        {"newtab.quick_access", "Acesso r\u00e1pido"},
+        {"newtab.open_in_tab", "Abrir nesta aba"},
+        {"newtab.browser_context", "Contexto do navegador"},
+        {"newtab.context.title", "Mantenha a web em primeiro plano"},
+        {"newtab.aura_sidebar", "Barra lateral Aura"},
+        {"newtab.command_center", "Central de comandos"},
+        {"newtab.customize", "Personalizar esta aba"},
+        {"newtab.wallpaper", "Papel de parede"},
+        {"newtab.wallpaper.aura", "Aura"},
+        {"newtab.wallpaper.midnight", "Meia-noite"},
+        {"newtab.wallpaper.soft", "Suave"},
+        {"newtab.use_aura", "Usar papel de parede Aura"},
+        {"newtab.use_midnight", "Usar papel de parede Meia-noite"},
+        {"newtab.use_soft", "Usar papel de parede Suave"},
+        {"newtab.modules", "M\u00f3dulos"},
+        {"newtab.show_quick_access", "Mostrar acesso r\u00e1pido"},
+        {"newtab.show_hints", "Mostrar dicas do navegador"},
+        {"newtab.browser_hints", "Dicas do navegador"},
+        {"newtab.preferences_note", "Os padr\u00f5es persistentes s\u00e3o controlados em Configura\u00e7\u00f5es - Personaliza\u00e7\u00e3o. As altera\u00e7\u00f5es aqui ficam locais a esta aba."},
+        {"newtab.principle.personal", "Pessoal"},
+        {"newtab.principle.focused", "Focado"},
+        {"newtab.principle.elegant", "Elegante"},
+    }};
+
+    for (const auto& [key, expected_pt_br] : messages) {
+        const std::string english = Translate(Locale::EnUs, key);
+        const std::string portuguese = Translate(Locale::PtBr, key);
+        Require(!english.empty(), "New Tab English message exists");
+        Require(portuguese == expected_pt_br, "New Tab Brazilian Portuguese text is translated");
+        Require(english == expected_pt_br || portuguese != english,
+                "New Tab copy is translated except for the Aura product name");
+    }
+    Require(Translate(Locale::EnUs, "newtab.title") == "New Tab",
+            "New Tab English title remains the canonical source");
+}
+
 bool HasIssue(const std::vector<openbrowser::core::localization::CatalogIssue>& issues,
               const CatalogIssueKind kind,
               const std::string& key) {
@@ -117,6 +163,7 @@ int main() {
     TestLocaleResolutionAndDetection();
     TestTranslationAndFallback();
     TestExplicitPluralForms();
+    TestNewTabInterfaceTranslations();
     TestCatalogParityValidation();
     std::cout << "All localization tests passed successfully." << std::endl;
     return 0;
