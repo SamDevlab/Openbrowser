@@ -19,11 +19,13 @@ This is the intended operating model: the monitor discovers currency drift, a se
 
 `.github/workflows/engine-security-monitor.yml` runs weekly, on demand, and whenever the monitor or CEF pin changes.
 
+The default monitor checks both supported release platforms, `windows64` and `linux64`. Repeat `--platform` to select a narrower set for a local investigation; scheduled CI uses both.
+
 The workflow executes `scripts/engine_security_monitor.py`, which:
 
 - reads the exact CEF/Chromium pin from `cmake/OpenbrowserCEF.cmake`;
 - queries the official CEF automated-build manifest at `https://cef-builds.spotifycdn.com/index.json`;
-- selects the newest compatible `stable` CEF entry by numeric CEF version, independent of manifest ordering, and ignores beta/newer development channels;
+- selects the newest compatible `stable` CEF entry by numeric CEF version, independent of manifest ordering, ignores beta/newer development channels, and rejects conflicting entries at the same version;
 - validates that the manifest's embedded Chromium version matches the CEF version and that exactly one standard archive exists for the selected platform;
 - accepts only supported standard archive formats (`.tar.bz2`, `.tar.xz`, `.zip`), validates its official SHA-1 and size metadata, and records those trust anchors in the report; auxiliary archives such as client, symbols, tools and signed packages are not mistaken for the standard distribution;
 - queries the official Chrome for Testing last-known-good Stable channel;
@@ -36,7 +38,7 @@ The scheduled check fails when a **newer stable CEF build** is available. A fail
 
 When Chrome Stable is newer but the stable CEF channel has not moved, the monitor emits a warning and remains green. The correct response is to track upstream CEF and relevant Chrome/Chromium security releases, not to bypass the CEF support boundary.
 
-For scheduled, manually dispatched and `main` push runs, a monitor failure updates the single tracking conversation on issue [#67](https://github.com/SamDevlab/Openbrowser/issues/67). A passing run closes that issue. Pull request runs report their failure in CI without changing the issue. The workflow uses the repository's `GITHUB_TOKEN` with `issues: write`; it never changes the CEF pin.
+For scheduled, manually dispatched and `main` push runs, a monitor failure updates the existing tracking comment on issue [#67](https://github.com/SamDevlab/Openbrowser/issues/67), searching all comment pages before creating one. It reopens the issue if needed. A passing run does not close it: a maintainer closes #67 only after verifying that the schedule is enabled, the alert/update path works, and the operational monitoring concern is resolved. Pull request runs report their failure in CI without changing the issue. The workflow uses the repository's `GITHUB_TOKEN` with `issues: write`; it never changes the CEF pin.
 
 GitHub may disable scheduled workflows after 60 days of repository inactivity. A maintainer must verify that the schedule remains enabled as part of release preparation and after a long inactive period; a green historical run does not prove that future scheduled checks are enabled.
 

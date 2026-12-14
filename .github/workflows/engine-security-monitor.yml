@@ -54,34 +54,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           marker='<!-- openbrowser-engine-security-monitor -->'
-          body="$marker
-
-          The scheduled engine monitor could not confirm the pinned CEF currency. Review this run and its `engine-security-report` artifact:
-
-          - Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
-          - Commit: $GITHUB_SHA
-
-          A monitor failure can mean a newer stable CEF build needs review, or upstream metadata/network data could not be validated. Do not change the pin automatically."
+          body=$(printf '%s\n\nThe engine monitor could not confirm the pinned CEF currency. Review this run and its `engine-security-report` artifact:\n\n- Run: %s/%s/actions/runs/%s\n- Commit: %s\n\nA monitor failure can mean a newer stable CEF build needs review, or upstream metadata/network data could not be validated. Do not change the pin automatically.' \
+            "$marker" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "$GITHUB_SHA")
           issue_state=$(gh issue view 67 --json state --jq '.state')
           if [ "$issue_state" = "CLOSED" ]; then
             gh issue reopen 67
           fi
-          comment_id=$(gh api "repos/$GITHUB_REPOSITORY/issues/67/comments" --jq ".[] | select(.body | contains(\"$marker\")) | .id" | head -n 1)
+          comment_id=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/issues/67/comments?per_page=100" \
+            --jq 'add | map(select(.body | contains("<!-- openbrowser-engine-security-monitor -->"))) | sort_by(.updated_at) | last | .id // empty')
           if [ -n "$comment_id" ]; then
             gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$comment_id" -f body="$body"
           else
             gh api --method POST "repos/$GITHUB_REPOSITORY/issues/67/comments" -f body="$body"
-          fi
-
-      - name: Close engine review issue after a passing monitor
-        if: ${{ success() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if gh issue view 67 --json state --jq '.state == "OPEN"' | grep -q true; then
-            gh issue close 67 --reason completed --comment "<!-- openbrowser-engine-security-monitor -->
-
-          The engine security monitor passed for the current main branch. Its report and run history remain available in [GitHub Actions](https://github.com/$GITHUB_REPOSITORY/actions/workflows/engine-security-monitor.yml)."
           fi
 
       - name: Upload engine security report
