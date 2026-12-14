@@ -4,11 +4,15 @@
 [![CEF Desktop Smoke](https://github.com/SamDevlab/Openbrowser/actions/workflows/cef-smoke.yml/badge.svg)](https://github.com/SamDevlab/Openbrowser/actions/workflows/cef-smoke.yml)
 [![Windows Package](https://github.com/SamDevlab/Openbrowser/actions/workflows/windows-package.yml/badge.svg)](https://github.com/SamDevlab/Openbrowser/actions/workflows/windows-package.yml)
 
+**English** | [Português (Brasil)](README.pt-BR.md)
+
 Openbrowser is an experimental open-source desktop browser focused on **local control, privacy-by-architecture, intentional tab management, native developer observability, and replaceable browser-engine boundaries**.
 
 It uses Chromium through a pinned Chromium Embedded Framework (CEF) adapter, while keeping tabs, sessions, workspaces, privacy policy, transfers, focus state, compatibility rules, and browser-owned observations in Openbrowser-controlled C++ layers.
 
 > **Status: pre-alpha / active product hardening.** Openbrowser has a public Windows x64 release and a working native browser shell, but it is **not yet a security-hardened daily-driver browser**. Do not rely on it for sensitive browsing sessions.
+
+> **Engine currency notice.** The pinned engine (CEF 152 / Chromium 152.0.7977.83) is behind the current stable CEF and Chrome releases and does not include upstream Chromium security fixes published after that version. Until the engine upgrade lands, treat every Openbrowser build, including v0.3.0, as unsuitable for browsing untrusted sites while signed in to sensitive accounts. See [`docs/engine-security-monitor.md`](docs/engine-security-monitor.md).
 
 ## Download
 
@@ -226,6 +230,8 @@ Openbrowser is still experimental. Current limitations include:
 - hosted multi-device sync is not implemented;
 - BitTorrent / `magnet:` transfer support is not implemented;
 - Windows artifacts are integrity-checked with SHA-256 but are not yet documented as Authenticode-signed release binaries.
+- the user interface is available in English only; Brazilian Portuguese (pt-BR) is a planned first-class UI language (see [`docs/localization.md`](docs/localization.md));
+- the pinned CEF/Chromium version lags the current stable engine release (see the engine currency notice above).
 
 ## Project structure
 

@@ -14,6 +14,14 @@ Security fixes should target the latest released version and `main` unless a nar
 | 0.2.x | Best effort only |
 | 0.1.x | No |
 
+## Engine currency
+
+Openbrowser inherits Chromium's web-content security from the pinned CEF distribution, so the age of that pin is itself a security property. The weekly engine security monitor (`docs/engine-security-monitor.md`) reports when a newer stable CEF build is available.
+
+As of 2026-12-14 the repository pin, CEF `152.0.6+g708dc14+chromium-152.0.7977.83`, is behind the current stable CEF channel. Upstream Chromium security fixes released after Chromium 152.0.7977.83 are not present in v0.3.0 or in builds from `main`. A reviewed engine upgrade is required before the next release; until then, do not use Openbrowser to browse untrusted sites while signed in to sensitive accounts.
+
+Reports that only restate a publicly disclosed upstream Chromium vulnerability fixed in a newer Chromium release do not need to be filed privately; they are covered by the engine upgrade work.
+
 ## Reporting security issues
 
 Please do not publish a detailed exploit as a public issue while a practical vulnerability is still unpatched.
