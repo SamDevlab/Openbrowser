@@ -1143,6 +1143,7 @@ void DesktopApp::ApplySettings(const core::BrowserSettings& settings) {
     const auto locale = core::localization::ResolveLanguagePreference(
         settings.language_preference, SystemUiLocale());
     if (tab_strip_) tab_strip_->SetLocale(locale);
+    if (command_palette_overlay_) command_palette_overlay_->SetLocale(locale);
     if (bookmarks_bar_) bookmarks_bar_->RefreshLocalization();
     if (focus_sidebar_) focus_sidebar_->RefreshLocalization();
     if (chrome_) {

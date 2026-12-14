@@ -273,6 +273,9 @@ if(OPENBROWSER_BUILD_TESTS)
     add_executable(openbrowser_native_chrome_localization_tests tests/native_chrome_localization_tests.cpp)
     target_link_libraries(openbrowser_native_chrome_localization_tests PRIVATE Openbrowser::Core)
     target_compile_features(openbrowser_native_chrome_localization_tests PRIVATE cxx_std_20)
+    add_executable(openbrowser_auxiliary_localization_tests tests/auxiliary_localization_tests.cpp)
+    target_link_libraries(openbrowser_auxiliary_localization_tests PRIVATE Openbrowser::Core)
+    target_compile_features(openbrowser_auxiliary_localization_tests PRIVATE cxx_std_20)
 
     if(MSVC)
         target_compile_options(openbrowser_core_tests PRIVATE /W4 /permissive-)
@@ -400,6 +403,7 @@ if(OPENBROWSER_BUILD_TESTS)
     add_test(NAME openbrowser.transient_panel_state COMMAND openbrowser_transient_panel_state_tests)
     add_test(NAME openbrowser.localization COMMAND openbrowser_localization_tests)
     add_test(NAME openbrowser.native_chrome_localization COMMAND openbrowser_native_chrome_localization_tests)
+    add_test(NAME openbrowser.auxiliary_localization COMMAND openbrowser_auxiliary_localization_tests)
 
     # M8 compatibility harness protocol and local-fixture integration test.
     find_package(Python3 COMPONENTS Interpreter QUIET)

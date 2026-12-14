@@ -1,6 +1,7 @@
 #include "browser_chrome.h"
 
 #include "cef_browser_engine.h"
+#include "auxiliary_localization.h"
 #include "chrome_localization.h"
 #include "find_bar.h"
 #include "icon_system.h"
@@ -310,18 +311,10 @@ void BrowserChrome::OnPermissionPromptDismissed(const uint64_t prompt_id) {
 
 void BrowserChrome::ShowPrompt(const core::PermissionPrompt& prompt) {
     current_prompt_id_ = prompt.prompt_id;
-    std::string caps_str;
-    for (std::size_t i = 0; i < prompt.capabilities.size(); ++i) {
-        if (i > 0) {
-            caps_str += ", ";
-        }
-        caps_str += core::ToString(prompt.capabilities[i]);
-    }
-
-    const std::string prefix = private_mode_ ? "Private permission: " : "Permission: ";
-    prompt_label_->SetText(prefix + prompt.origin + " wants access to: " + caps_str);
+    prompt_label_->SetText(AuxiliaryPermissionPrompt(locale_, private_mode_, prompt));
     always_allow_button_->SetEnabled(!private_mode_);
-    block_button_->SetText(private_mode_ ? "Block once" : "Block");
+    block_button_->SetText(AuxiliaryText(locale_,
+        private_mode_ ? "aux.permission.block_once" : "aux.permission.block"));
     prompt_panel_->SetVisible(true);
     container_->Layout();
 }
@@ -332,21 +325,25 @@ void BrowserChrome::UpdateSecurityDetails() {
         return;
     }
 
-    std::string text = "Site: " + (current_origin_.empty() ? "No origin" : current_origin_);
+    const std::string origin = current_origin_.empty()
+        ? AuxiliaryText(locale_, "aux.security.no_origin") : current_origin_;
+    const core::localization::Argument argument{"origin", origin};
+    std::string text = core::localization::Translate(
+        locale_, "aux.security.site", std::span(&argument, 1));
     if (private_mode_) {
-        text += " | Private session: permission choices are not persisted";
+        text += " | " + AuxiliaryText(locale_, "aux.security.private_note");
     }
     if (engine_ && engine_->Policy() && !current_origin_.empty()) {
         const auto rules = engine_->Policy()->GetOriginRules(current_origin_);
         if (!rules.empty()) {
-            text += " | Remembered origin rules: ";
+            text += " | " + AuxiliaryText(locale_, "aux.security.rules") + ": ";
             for (const auto& [cap, dec] : rules) {
-                text += std::string(core::ToString(cap)) + ": " +
-                    (dec == core::CapabilityDecision::Allow ? "Allow " :
-                     (dec == core::CapabilityDecision::Deny ? "Deny " : "Ask "));
+                text += AuxiliaryCapability(locale_, cap) + ": " + AuxiliaryText(locale_,
+                    dec == core::CapabilityDecision::Allow ? "aux.security.allow" :
+                    (dec == core::CapabilityDecision::Deny ? "aux.security.deny" : "aux.security.ask")) + " ";
             }
         } else {
-            text += " | Default permissions policy";
+            text += " | " + AuxiliaryText(locale_, "aux.security.default");
         }
     }
     security_details_label_->SetText(text);
@@ -511,7 +508,8 @@ void BrowserChrome::UpdatePrivatePresentation() {
         always_allow_button_->SetEnabled(!private_mode_);
     }
     if (block_button_) {
-        block_button_->SetText(private_mode_ ? "Block once" : "Block");
+        block_button_->SetText(AuxiliaryText(locale_,
+            private_mode_ ? "aux.permission.block_once" : "aux.permission.block"));
     }
     if (reset_permissions_button_) {
         reset_permissions_button_->SetEnabled(!private_mode_ && !current_origin_.empty());
@@ -543,6 +541,13 @@ void BrowserChrome::SetLocale(const core::localization::Locale locale) {
     update(palette_button_, "chrome.palette.name", "chrome.palette.tip");
     if (address_bar_) address_bar_->SetAccessibleName(ChromeText(locale_, "chrome.address"));
     if (find_bar_) find_bar_->RefreshLocalization();
+    if (allow_once_button_) allow_once_button_->SetText(AuxiliaryText(locale_, "aux.permission.once"));
+    if (always_allow_button_) always_allow_button_->SetText(AuxiliaryText(locale_, "aux.permission.always"));
+    if (reset_permissions_button_) reset_permissions_button_->SetText(AuxiliaryText(locale_, "aux.permission.reset"));
+    if (engine_ && session_.ActiveTabId().has_value()) {
+        const auto prompt = engine_->FindPromptForTab(*session_.ActiveTabId());
+        if (prompt) ShowPrompt(*prompt);
+    }
     UpdatePrivatePresentation();
     SyncAddressFromSession(session_);
 }
