@@ -751,6 +751,16 @@ bool CefBrowserEngine::CanCloseWindow() {
     bool can_close = true;
 
     for (auto& [tab_id, surface] : surfaces_) {
+        // CloseTab() detaches a closing tab and releases its BrowserView before
+        // CEF delivers OnBeforeClose, so the surface can outlive its view. That
+        // browser is already force-closing and is accounted for by
+        // OnBeforeClose/MaybeQuitAfterClose; it must not block or crash the
+        // top-level window close.
+        if (!surface.view) {
+            AppendLifecycleTrace(storage_root_, "TryCloseBrowser skip tab=" + tab_id + " view=detached");
+            continue;
+        }
+
         CefRefPtr<CefBrowser> browser = surface.view->GetBrowser();
         if (!browser) {
             AppendLifecycleTrace(storage_root_, "TryCloseBrowser skip tab=" + tab_id + " browser=null");
