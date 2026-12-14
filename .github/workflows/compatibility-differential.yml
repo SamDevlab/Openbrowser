@@ -36,7 +36,7 @@ env:
 
 jobs:
   windows-real-browser-differential:
-    name: Windows / Openbrowser vs Chromium 158
+    name: Windows / Openbrowser vs pinned reference
     runs-on: windows-2025
     timeout-minutes: 50
 

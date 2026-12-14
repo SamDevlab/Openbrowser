@@ -31,7 +31,7 @@ env:
 
 jobs:
   chromium-wpt-smoke:
-    name: Chromium 158 / pinned WPT smoke
+    name: Pinned WPT smoke
     runs-on: ubuntu-24.04
     timeout-minutes: 30
 
