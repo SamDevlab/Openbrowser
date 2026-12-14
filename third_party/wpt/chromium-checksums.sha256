@@ -1,4 +1,4 @@
-# Chrome for Testing 152.0.7977.83 / linux64 archives used by M8.2 WPT smoke.
+# Chrome for Testing 158.0.8127.107 / linux64 archives used by M8.2 WPT smoke.
 # Format: <sha256>  <archive-name>
-ecae8b71d4890cf5f32577ab5ea1b3840c2b5e05f51490b1666674cf1f5b0c37  chrome-linux64.zip
-6871c2e3d3e8b56736f066b9d22f19a04e1ac4360d15e6555a76af5f4083b68a  chromedriver-linux64.zip
+6cd5523dce2a8fe69e1578f36602afcee2ddda3d89ca8030abe25d60929353f7  chrome-linux64.zip
+704dba58d8bc7a1f9d1492e8fe7a9f843edb49550f7488cb543e8226f9286e26  chromedriver-linux64.zip

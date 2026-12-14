@@ -35,8 +35,8 @@ A crash, timeout or bad shutdown is never converted into a compatibility pass.
 
 The Windows differential workflow executes the same deterministic local scenarios against:
 
-- a native Openbrowser build using CEF `151.3.17+gf059e67+chromium-151.0.7922.138`;
-- Chrome for Testing `151.0.7922.138`, pinned by exact archive SHA-256 and checked again by the executable-reported version.
+- a native Openbrowser build using CEF `158.0.7+g8900448+chromium-158.0.8127.108`;
+- Chrome for Testing `158.0.8127.107` (the nearest published build to the embedded Chromium `158.0.8127.108`), pinned by exact archive SHA-256 and checked again by the executable-reported version.
 
 Fixtures publish bounded test-only observations to a per-run localhost collector protected by an unguessable token. This avoids adding a production DOM-inspection backdoor to the browser.
 
@@ -77,8 +77,8 @@ M8.2 adds the first upstream Web Platform Tests smoke lane.
 The workflow pins:
 
 - an exact `web-platform-tests/wpt` commit;
-- Chrome for Testing `151.0.7922.138`;
-- ChromeDriver `151.0.7922.138`;
+- Chrome for Testing `158.0.8127.107`;
+- ChromeDriver `158.0.8127.107`;
 - SHA-256 values for both downloaded browser archives.
 
 The initial smoke subset covers selected DOM, Encoding, URLSearchParams and Web Storage tests. Unexpected WPT failures remain failures; broad expectations and `--no-fail-on-unexpected` are not used to hide regressions.

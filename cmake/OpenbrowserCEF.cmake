@@ -2,7 +2,7 @@
 
 set(
     OPENBROWSER_CEF_VERSION
-    "152.0.6+g708dc14+chromium-152.0.7977.83"
+    "158.0.7+g8900448+chromium-158.0.8127.108"
     CACHE STRING
     "Exact CEF binary distribution version supported by the current Openbrowser desktop bootstrap"
 )

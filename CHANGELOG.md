@@ -6,6 +6,10 @@ Openbrowser follows semantic versioning for published releases.
 
 ## Unreleased
 
+### Security
+
+- Upgraded the embedded engine from CEF 152.0.6 (Chromium 152.0.7977.83) to CEF 158.0.7 (Chromium 158.0.8127.108), picking up upstream Chromium security fixes released since 152.
+
 ## [0.3.0] - 2026-09-08
 
 ### Added

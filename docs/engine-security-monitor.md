@@ -11,6 +11,8 @@ A newer Chrome Stable version is a useful security/currency signal, but it is no
 
 The monitor was introduced while Openbrowser still pinned CEF 151. Its first real execution detected that the stable CEF channel had advanced and correctly blocked on an explicit review. That review upgraded the repository baseline to CEF `152.0.6+g708dc14+chromium-152.0.7977.83` before this monitor is merged.
 
+The monitor then failed weekly from 2026-09-21 as CEF advanced, and GitHub disabled the schedule on inactivity after 2026-11-09. After the workflow was re-enabled on 2026-12-14, a second review upgraded the baseline to CEF `158.0.7+g8900448+chromium-158.0.8127.108`, the newest stable CEF build on that date.
+
 This is the intended operating model: the monitor discovers currency drift, a separate reviewed PR updates trust anchors and validates the browser, and only then does the monitor return to its steady-state watch role.
 
 ## Automated monitor

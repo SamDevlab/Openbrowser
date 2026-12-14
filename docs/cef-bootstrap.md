@@ -7,13 +7,13 @@ Openbrowser uses Chromium Embedded Framework (CEF) as its first browser-engine a
 The current desktop bootstrap is pinned to:
 
 ```text
-CEF 152.0.6+g708dc14+chromium-152.0.7977.83
-Chromium 152.0.7977.83
+CEF 158.0.7+g8900448+chromium-158.0.8127.108
+Chromium 158.0.8127.108
 ```
 
-This was the preferred Stable build when the pin was selected on 2026-09-06. CEF 152 was already available as a beta and was intentionally not selected for the first shell.
+This was the newest Stable CEF build for `windows64` and `linux64` in the official CEF build manifest when the pin was updated on 2026-12-14. The previous pins were CEF 151 (selected 2026-09-06) and CEF 152.0.6.
 
-The pin lives in `cmake/OpenbrowserCEF.cmake` and is intentionally exact. Do not loosen it to `151`, `latest`, or an unbounded range.
+The pin lives in `cmake/OpenbrowserCEF.cmake` and is intentionally exact. Do not loosen it to `158`, `latest`, or an unbounded range.
 
 ## Why an exact pin
 
@@ -42,7 +42,7 @@ Example:
 ```bash
 cmake -S . -B build-desktop \
   -DOPENBROWSER_BUILD_DESKTOP=ON \
-  -DCEF_ROOT=/absolute/path/to/cef_binary_152.0.6+g708dc14+chromium-152.0.7977.83_<platform>
+  -DCEF_ROOT=/absolute/path/to/cef_binary_158.0.7+g8900448+chromium-158.0.8127.108_<platform>
 ```
 
 The configuration step validates:

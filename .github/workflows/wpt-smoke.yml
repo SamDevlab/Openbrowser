@@ -25,7 +25,7 @@ concurrency:
 
 env:
   WPT_REVISION: 3a1177e6c76f1a7f854f3ae4b93a00835e171fad
-  CHROME_VERSION: 152.0.7977.83
+  CHROME_VERSION: 158.0.8127.107
   CHROME_PLATFORM: linux64
   CHROME_FOR_TESTING_BASE_URL: https://storage.googleapis.com/chrome-for-testing-public
 
