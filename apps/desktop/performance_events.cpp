@@ -101,33 +101,30 @@ const char* EventName(const PerformanceEvent event) noexcept {
 }  // namespace
 
 void RecordPerformanceEvent(const PerformanceEvent event) noexcept {
-    try {
-        static const EventConfig config = ReadConfig();
-        static std::atomic<unsigned> sequence{0};
-        if (config.directory.empty() || config.clock.empty()) return;
-        const char* name = EventName(event);
-        if (!name) return;
-        const auto stamp = MonotonicNanoseconds(config.clock);
-        if (stamp == 0) return;
-        const unsigned index = sequence.fetch_add(1, std::memory_order_relaxed);
-        if (index >= 1024) return;
-        const auto pid = ProcessId();
-        const auto target = config.directory / "events" /
-            ("native-" + std::to_string(pid) + "-" + std::to_string(stamp) + "-" + std::to_string(index) + ".json");
-        auto temporary = target;
-        temporary += ".tmp";
-        // The harness creates the directory. A missing directory never causes writes elsewhere.
-        std::ofstream output(temporary, std::ios::out | std::ios::trunc);
-        if (!output) return;
-        output << "{\"event\":\"" << name << "\",\"monotonic_ns\":" << stamp
-               << ",\"pid\":" << pid << "}\n";
-        output.close();
-        std::error_code error;
-        if (output) std::filesystem::rename(temporary, target, error);
-        if (!output || error) std::filesystem::remove(temporary, error);
-    } catch (...) {
-        // Measurements must never interrupt browser operation.
-    }
+    static const EventConfig config = ReadConfig();
+    static std::atomic<unsigned> sequence{0};
+    if (config.directory.empty() || config.clock.empty()) return;
+    const char* name = EventName(event);
+    if (!name) return;
+    const auto stamp = MonotonicNanoseconds(config.clock);
+    if (stamp == 0) return;
+    const unsigned index = sequence.fetch_add(1, std::memory_order_relaxed);
+    if (index >= 1024) return;
+    const auto pid = ProcessId();
+    const auto target = config.directory / "events" /
+        ("native-" + std::to_string(pid) + "-" + std::to_string(stamp) + "-" + std::to_string(index) + ".json");
+    auto temporary = target;
+    temporary += ".tmp";
+    // The harness creates the directory. A missing directory never causes writes elsewhere.
+    // Use error codes because the CEF desktop target disables C++ exceptions.
+    std::ofstream output(temporary, std::ios::out | std::ios::trunc);
+    if (!output) return;
+    output << "{\"event\":\"" << name << "\",\"monotonic_ns\":" << stamp
+           << ",\"pid\":" << pid << "}\n";
+    output.close();
+    std::error_code error;
+    if (output) std::filesystem::rename(temporary, target, error);
+    if (!output || error) std::filesystem::remove(temporary, error);
 }
 
 }  // namespace openbrowser::desktop
