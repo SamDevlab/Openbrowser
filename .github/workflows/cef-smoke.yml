@@ -37,7 +37,7 @@ env:
 
 jobs:
   linux-desktop:
-    name: Linux x64 / CEF 152
+    name: Linux x64 / CEF 158
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
