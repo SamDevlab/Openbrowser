@@ -2,6 +2,7 @@
 
 #include "aura_sidebar.h"
 #include "cef_browser_engine.h"
+#include "system_ui_language.h"
 #include "core/navigation/internal_urls.h"
 
 #include "include/views/cef_box_layout.h"
@@ -62,6 +63,14 @@ std::string CycleValue(
     return std::string(*values.begin());
 }
 
+std::string LanguageLabel(const std::string& preference) {
+    if (preference == "en-US") return "English (US)";
+    if (preference == "pt-BR") return "Portugu\xc3\xaas (Brasil)";
+    return "System default";
+}
+
+}  // namespace
+
 void ApplyAuraPreferences(const core::BrowserSettings& settings) {
     ApplyGlobalAuraSidebarState(settings.aura_sidebar_state);
 
@@ -72,11 +81,11 @@ void ApplyAuraPreferences(const core::BrowserSettings& settings) {
             .wallpaper = settings.new_tab_wallpaper,
             .show_shortcuts = settings.new_tab_show_shortcuts,
             .show_context = settings.new_tab_show_context,
+            .locale = core::localization::ResolveLanguagePreference(
+                settings.language_preference, SystemUiLocale()),
         });
     }
 }
-
-}  // namespace
 
 class SettingsPanel::ActionDelegate final : public CefButtonDelegate {
 public:
@@ -171,6 +180,10 @@ SettingsPanel::SettingsPanel(
     panel_->AddChildView(new_tab_row);
     layout_->SetFlexForView(new_tab_row, 0);
 
+    language_button_ = make_button(Action::CycleLanguage, "Language: System default");
+    panel_->AddChildView(language_button_);
+    layout_->SetFlexForView(language_button_, 0);
+
     CefRefPtr<CefLabelButton> browser_label = make_passive("Browser behavior");
     panel_->AddChildView(browser_label);
     layout_->SetFlexForView(browser_label, 0);
@@ -254,7 +267,6 @@ SettingsPanel::SettingsPanel(
     layout_->SetFlexForView(footer, 0);
 
     RefreshFromSettings();
-    ApplyAuraPreferences(settings_manager_.Settings());
     panel_->SetVisible(false);
 }
 
@@ -312,6 +324,9 @@ void SettingsPanel::RefreshFromSettings() {
     }
     if (wallpaper_button_) {
         wallpaper_button_->SetText("Wallpaper: " + DisplayValue(settings.new_tab_wallpaper));
+    }
+    if (language_button_) {
+        language_button_->SetText("Language: " + LanguageLabel(settings.language_preference));
     }
     if (shortcuts_button_) {
         shortcuts_button_->SetText(
@@ -374,6 +389,14 @@ void SettingsPanel::HandleAction(const Action action) {
                 updated.new_tab_wallpaper, {"aura", "midnight", "soft"});
             settings_manager_.UpdateSettings(std::move(updated));
             NotifySettingsChanged("Wallpaper saved - reload New Tab to refresh existing pages");
+            return;
+        }
+        case Action::CycleLanguage: {
+            auto updated = settings_manager_.Settings();
+            updated.language_preference = CycleValue(
+                updated.language_preference, {"system", "en-US", "pt-BR"});
+            settings_manager_.UpdateSettings(std::move(updated));
+            NotifySettingsChanged("Language saved - reload New Tab to refresh existing pages");
             return;
         }
         case Action::ToggleNewTabShortcuts: {
