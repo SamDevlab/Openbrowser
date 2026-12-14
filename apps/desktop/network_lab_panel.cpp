@@ -3,6 +3,7 @@
 #include "core/network/network_filter_query.h"
 #include "core/session/browser_session.h"
 #include "deferred_ui_action.h"
+#include "panel_localization.h"
 
 #include "include/views/cef_box_layout.h"
 #include "include/views/cef_button_delegate.h"
@@ -172,6 +173,9 @@ void NetworkLabPanel::SetVisible(const bool visible) {
         return;
     }
     const bool was_visible = panel_->IsVisible();
+    if (visible) {
+        RebuildView();
+    }
     panel_->SetVisible(visible);
     auto window = panel_->GetWindow();
     if (window) {
@@ -335,32 +339,32 @@ void NetworkLabPanel::BuildTableView(
     auto tool_layout = toolbar->SetToBoxLayout(tool_settings);
 
     auto title_btn = CefLabelButton::CreateLabelButton(
-        nullptr, "Network Lab (" + std::to_string(requests.size()) + " reqs)");
+        nullptr, "Network Lab (" + PanelPlural("panel.network.requests_count", requests.size()) + ")");
     toolbar->AddChildView(title_btn);
     tool_layout->SetFlexForView(title_btn, 0);
 
     auto scope_delegate = CefRefPtr<CefButtonDelegate>(new PanelActionDelegate(*this, PanelAction::ToggleScope));
     delegates_.push_back(scope_delegate);
     auto scope_btn = CefLabelButton::CreateLabelButton(
-        scope_delegate, filter_active_tab_ ? "[Scope: Tab]" : "[Scope: All]");
+        scope_delegate, filter_active_tab_ ? PanelText("panel.network.scope_tab") : PanelText("panel.network.scope_all"));
     toolbar->AddChildView(scope_btn);
     tool_layout->SetFlexForView(scope_btn, 0);
 
     auto method_delegate = CefRefPtr<CefButtonDelegate>(new PanelActionDelegate(*this, PanelAction::CycleMethod));
     delegates_.push_back(method_delegate);
-    auto method_btn = CefLabelButton::CreateLabelButton(method_delegate, "[Method: " + method_filter_ + "]");
+    auto method_btn = CefLabelButton::CreateLabelButton(method_delegate, "[" + PanelText("panel.network.method") + ": " + method_filter_ + "]");
     toolbar->AddChildView(method_btn);
     tool_layout->SetFlexForView(method_btn, 0);
 
     auto status_delegate = CefRefPtr<CefButtonDelegate>(new PanelActionDelegate(*this, PanelAction::CycleStatus));
     delegates_.push_back(status_delegate);
-    auto status_btn = CefLabelButton::CreateLabelButton(status_delegate, "[Status: " + status_filter_ + "]");
+    auto status_btn = CefLabelButton::CreateLabelButton(status_delegate, "[" + PanelText("panel.network.status") + ": " + status_filter_ + "]");
     toolbar->AddChildView(status_btn);
     tool_layout->SetFlexForView(status_btn, 0);
 
     auto clear_delegate = CefRefPtr<CefButtonDelegate>(new PanelActionDelegate(*this, PanelAction::Clear));
     delegates_.push_back(clear_delegate);
-    auto clear_btn = CefLabelButton::CreateLabelButton(clear_delegate, "Clear");
+    auto clear_btn = CefLabelButton::CreateLabelButton(clear_delegate, PanelText("panel.clear"));
     toolbar->AddChildView(clear_btn);
     tool_layout->SetFlexForView(clear_btn, 0);
 
@@ -368,19 +372,17 @@ void NetworkLabPanel::BuildTableView(
     layout_->SetFlexForView(toolbar, 0);
 
     query_field_ = CefTextfield::CreateTextfield(query_delegate_);
-    query_field_->SetPlaceholderText(
-        "Filter: method:POST status:>=400 host:github.com blocked:true is:failed (Enter to apply)");
+    query_field_->SetPlaceholderText(PanelText("panel.network.filter_hint"));
     query_field_->SetText(structured_query_);
     panel_->AddChildView(query_field_);
     layout_->SetFlexForView(query_field_, 0);
 
-    auto columns = CefLabelButton::CreateLabelButton(
-        nullptr, "Method/Status | Host | URL | Size | Observed | Blocked | Attribution");
+    auto columns = CefLabelButton::CreateLabelButton(nullptr, PanelText("panel.network.columns"));
     panel_->AddChildView(columns);
     layout_->SetFlexForView(columns, 0);
 
     if (requests.empty()) {
-        auto empty_btn = CefLabelButton::CreateLabelButton(nullptr, "No requests match active filters.");
+        auto empty_btn = CefLabelButton::CreateLabelButton(nullptr, PanelText("panel.network.empty"));
         panel_->AddChildView(empty_btn);
         layout_->SetFlexForView(empty_btn, 0);
     } else {
@@ -429,7 +431,7 @@ void NetworkLabPanel::BuildTableView(
             row_layout->SetFlexForView(time_btn, 0);
 
             auto blocked_btn = CefLabelButton::CreateLabelButton(
-                select_delegate, req.filter_blocked ? "Blocked" : "-");
+                select_delegate, req.filter_blocked ? PanelText("panel.network.blocked") : "-");
             row->AddChildView(blocked_btn);
             row_layout->SetFlexForView(blocked_btn, 0);
 
@@ -459,7 +461,7 @@ void NetworkLabPanel::BuildDetailsView(
 
     auto back_delegate = CefRefPtr<CefButtonDelegate>(new PanelActionDelegate(*this, PanelAction::DeselectRequest));
     delegates_.push_back(back_delegate);
-    auto back_btn = CefLabelButton::CreateLabelButton(back_delegate, "Back");
+    auto back_btn = CefLabelButton::CreateLabelButton(back_delegate, PanelText("navigation.back"));
     header->AddChildView(back_btn);
     header_layout->SetFlexForView(back_btn, 0);
 
@@ -475,23 +477,23 @@ void NetworkLabPanel::BuildDetailsView(
     panel_->AddChildView(header);
     layout_->SetFlexForView(header, 0);
 
-    const std::string protocol = req.protocol.empty() ? "unknown" : req.protocol;
-    std::string overview = "Protocol: " + protocol +
-        " | Transferred: " + FormatBytes(req.transferred_bytes) +
-        " | Observed callback span: " + std::to_string(req.observed_duration_ms) + " ms" +
-        " | Attribution: " + core::AttributionToString(req.attribution) +
-        " | Blocked: " + (req.filter_blocked ? "yes" : "no");
-    if (req.connection_id.has_value()) overview += " | Connection: " + *req.connection_id;
-    if (!req.error.empty()) overview += " | Error: " + req.error;
+    const std::string protocol = req.protocol.empty() ? PanelText("panel.network.unknown") : req.protocol;
+    std::string overview = PanelText("panel.network.protocol") + ": " + protocol +
+        " | " + PanelText("panel.network.transferred") + ": " + FormatBytes(req.transferred_bytes) +
+        " | " + PanelText("panel.network.observed_span") + ": " + std::to_string(req.observed_duration_ms) + " ms" +
+        " | " + PanelText("panel.network.attribution") + ": " + core::AttributionToString(req.attribution) +
+        " | " + PanelText("panel.network.blocked") + ": " + PanelText(req.filter_blocked ? "panel.yes" : "panel.no");
+    if (req.connection_id.has_value()) overview += " | " + PanelText("panel.network.connection") + ": " + *req.connection_id;
+    if (!req.error.empty()) overview += " | " + PanelText("panel.error") + ": " + req.error;
     auto overview_btn = CefLabelButton::CreateLabelButton(nullptr, overview);
     panel_->AddChildView(overview_btn);
     layout_->SetFlexForView(overview_btn, 0);
 
     if (req.filter_blocked || !req.filter_rule_source.empty()) {
-        std::string decision = std::string{"Filter decision: "} +
-            (req.filter_blocked ? "BLOCK" : "ALLOW");
-        if (!req.filter_layer.empty()) decision += " | Layer: " + req.filter_layer;
-        if (!req.filter_rule_source.empty()) decision += " | Rule: " + req.filter_rule_source;
+        std::string decision = PanelText("panel.network.filter_decision") + ": " +
+            PanelText(req.filter_blocked ? "panel.network.block" : "panel.network.allow");
+        if (!req.filter_layer.empty()) decision += " | " + PanelText("panel.network.layer") + ": " + req.filter_layer;
+        if (!req.filter_rule_source.empty()) decision += " | " + PanelText("panel.network.rule") + ": " + req.filter_rule_source;
         auto decision_btn = CefLabelButton::CreateLabelButton(nullptr, decision);
         panel_->AddChildView(decision_btn);
         layout_->SetFlexForView(decision_btn, 0);
@@ -499,7 +501,7 @@ void NetworkLabPanel::BuildDetailsView(
 
     if (!req.request_headers.empty()) {
         auto title_hdr = CefLabelButton::CreateLabelButton(
-            nullptr, "--- Request Headers (" + std::to_string(req.request_headers.size()) + ") ---");
+            nullptr, "--- " + PanelText("panel.network.request_headers") + " (" + std::to_string(req.request_headers.size()) + ") ---");
         panel_->AddChildView(title_hdr);
         const std::size_t max_show = std::min(req.request_headers.size(), static_cast<std::size_t>(6));
         for (std::size_t i = 0; i < max_show; ++i) {
@@ -511,7 +513,7 @@ void NetworkLabPanel::BuildDetailsView(
 
     if (!req.response_headers.empty()) {
         auto title_hdr = CefLabelButton::CreateLabelButton(
-            nullptr, "--- Response Headers (" + std::to_string(req.response_headers.size()) + ") ---");
+            nullptr, "--- " + PanelText("panel.network.response_headers") + " (" + std::to_string(req.response_headers.size()) + ") ---");
         panel_->AddChildView(title_hdr);
         const std::size_t max_show = std::min(req.response_headers.size(), static_cast<std::size_t>(6));
         for (std::size_t i = 0; i < max_show; ++i) {
@@ -522,7 +524,7 @@ void NetworkLabPanel::BuildDetailsView(
     }
 
     if (!req.body_preview.empty()) {
-        panel_->AddChildView(CefLabelButton::CreateLabelButton(nullptr, "--- Captured Body Preview (not exported raw) ---"));
+        panel_->AddChildView(CefLabelButton::CreateLabelButton(nullptr, PanelText("panel.network.body_preview")));
         std::string body = req.body_preview;
         if (body.size() > 120) body = body.substr(0, 117) + "...";
         panel_->AddChildView(CefLabelButton::CreateLabelButton(nullptr, "  " + body));
@@ -544,27 +546,27 @@ void NetworkLabPanel::BuildTabBar() {
     auto req_delegate = CefRefPtr<CefButtonDelegate>(new PanelActionDelegate(*this, PanelAction::SwitchToRequests));
     delegates_.push_back(req_delegate);
     auto req_btn = CefLabelButton::CreateLabelButton(
-        req_delegate, active_tab_ == ActiveTab::Requests ? "[Requests]" : "Requests");
+        req_delegate, active_tab_ == ActiveTab::Requests ? "[" + PanelText("panel.network.requests") + "]" : PanelText("panel.network.requests"));
     tab_bar->AddChildView(req_btn);
     tab_layout->SetFlexForView(req_btn, 0);
 
     auto conn_delegate = CefRefPtr<CefButtonDelegate>(new PanelActionDelegate(*this, PanelAction::SwitchToConnections));
     delegates_.push_back(conn_delegate);
     auto conn_btn = CefLabelButton::CreateLabelButton(
-        conn_delegate, active_tab_ == ActiveTab::Connections ? "[Connections]" : "Connections");
+        conn_delegate, active_tab_ == ActiveTab::Connections ? "[" + PanelText("panel.network.connections") + "]" : PanelText("panel.network.connections"));
     tab_bar->AddChildView(conn_btn);
     tab_layout->SetFlexForView(conn_btn, 0);
 
     auto dec_delegate = CefRefPtr<CefButtonDelegate>(new PanelActionDelegate(*this, PanelAction::SwitchToDecisions));
     delegates_.push_back(dec_delegate);
     auto dec_btn = CefLabelButton::CreateLabelButton(
-        dec_delegate, active_tab_ == ActiveTab::Decisions ? "[Decisions]" : "Decisions");
+        dec_delegate, active_tab_ == ActiveTab::Decisions ? "[" + PanelText("panel.network.decisions") + "]" : PanelText("panel.network.decisions"));
     tab_bar->AddChildView(dec_btn);
     tab_layout->SetFlexForView(dec_btn, 0);
 
     auto close_delegate = CefRefPtr<CefButtonDelegate>(new PanelActionDelegate(*this, PanelAction::Close));
     delegates_.push_back(close_delegate);
-    auto close_btn = CefLabelButton::CreateLabelButton(close_delegate, "x");
+    auto close_btn = CefLabelButton::CreateLabelButton(close_delegate, PanelText("action.close"));
     tab_bar->AddChildView(close_btn);
     tab_layout->SetFlexForView(close_btn, 0);
 
@@ -574,13 +576,13 @@ void NetworkLabPanel::BuildTabBar() {
 
 void NetworkLabPanel::BuildConnectionsView() {
     if (connection_registry_ == nullptr) {
-        panel_->AddChildView(CefLabelButton::CreateLabelButton(nullptr, "Connection diagnostics not available."));
+        panel_->AddChildView(CefLabelButton::CreateLabelButton(nullptr, PanelText("panel.network.connections_unavailable")));
         return;
     }
 
     const auto connections = connection_registry_->All();
     if (connections.empty()) {
-        panel_->AddChildView(CefLabelButton::CreateLabelButton(nullptr, "No connection diagnostics recorded yet."));
+        panel_->AddChildView(CefLabelButton::CreateLabelButton(nullptr, PanelText("panel.network.connections_empty")));
         return;
     }
 
@@ -595,8 +597,8 @@ void NetworkLabPanel::BuildConnectionsView() {
         row_settings.cross_axis_alignment = CEF_AXIS_ALIGNMENT_CENTER;
         auto row_layout = row->SetToBoxLayout(row_settings);
 
-        std::string proto = "[" + (conn.protocol.empty() ? "unknown" : conn.protocol) + "]";
-        if (conn.is_reused) proto += " reused";
+        std::string proto = "[" + (conn.protocol.empty() ? PanelText("panel.network.unknown") : conn.protocol) + "]";
+        if (conn.is_reused) proto += " " + PanelText("panel.network.reused");
         auto proto_btn = CefLabelButton::CreateLabelButton(nullptr, proto);
         row->AddChildView(proto_btn);
         row_layout->SetFlexForView(proto_btn, 0);
@@ -608,9 +610,9 @@ void NetworkLabPanel::BuildConnectionsView() {
         row->AddChildView(host_btn);
         row_layout->SetFlexForView(host_btn, 1);
 
-        std::string tls = "TLS: unknown";
+        std::string tls = "TLS: " + PanelText("panel.network.unknown");
         if (conn.tls_info.has_value()) {
-            tls = conn.tls_info->tls_version.empty() ? "TLS: observed" : conn.tls_info->tls_version;
+            tls = conn.tls_info->tls_version.empty() ? "TLS: " + PanelText("panel.network.observed") : conn.tls_info->tls_version;
             if (!conn.tls_info->alpn.empty()) tls += " / " + conn.tls_info->alpn;
         }
         row->AddChildView(CefLabelButton::CreateLabelButton(nullptr, tls));
@@ -632,13 +634,13 @@ void NetworkLabPanel::BuildConnectionsView() {
 
 void NetworkLabPanel::BuildDecisionsView() {
     if (decision_log_ == nullptr) {
-        panel_->AddChildView(CefLabelButton::CreateLabelButton(nullptr, "Filter decision log not available."));
+        panel_->AddChildView(CefLabelButton::CreateLabelButton(nullptr, PanelText("panel.network.decisions_unavailable")));
         return;
     }
 
     const auto decisions = decision_log_->All();
     if (decisions.empty()) {
-        panel_->AddChildView(CefLabelButton::CreateLabelButton(nullptr, "No filter decisions recorded yet."));
+        panel_->AddChildView(CefLabelButton::CreateLabelButton(nullptr, PanelText("panel.network.decisions_empty")));
         return;
     }
 
@@ -653,7 +655,7 @@ void NetworkLabPanel::BuildDecisionsView() {
         row_settings.cross_axis_alignment = CEF_AXIS_ALIGNMENT_CENTER;
         auto row_layout = row->SetToBoxLayout(row_settings);
 
-        auto badge = CefLabelButton::CreateLabelButton(nullptr, dec.blocked ? "Block" : "Allow");
+        auto badge = CefLabelButton::CreateLabelButton(nullptr, dec.blocked ? PanelText("panel.network.block") : PanelText("panel.network.allow"));
         row->AddChildView(badge);
         row_layout->SetFlexForView(badge, 0);
 

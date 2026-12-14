@@ -99,6 +99,8 @@ private:
     CefRefPtr<CefBoxLayout> layout_;
     CefRefPtr<CefPanel> body_;
     CefRefPtr<CefBoxLayout> body_layout_;
+    CefRefPtr<CefLabelButton> title_;
+    CefRefPtr<CefLabelButton> close_;
     CefRefPtr<CefLabelButton> history_button_;
     CefRefPtr<CefLabelButton> bookmarks_button_;
     std::vector<CefRefPtr<CefButtonDelegate>> static_delegates_;
