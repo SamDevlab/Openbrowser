@@ -43,6 +43,6 @@ The desktop does not emit `render_complete` because a CEF load callback does not
 
 ## Comparable runs
 
-For a future CEF versus experimental-renderer study, use the same host, power mode, fixture, automation steps, sampling interval, and idle window. Record build commit, compiler configuration, OS, CPU, memory, warm/cold cache state, and background workload alongside each report. Run multiple repetitions and report distributions. Keep startup, first-tab creation, session restore, rendering workload, and idle measurements separate. Do not compare the current process-tree report with standalone S3 compiler timings.
+For a future CEF versus experimental-renderer study, use the same host, power mode, fixture, automation steps, sampling interval, and idle window. Record build commit, compiler configuration, OS, CPU, memory, warm/cold cache state, and background workload alongside each report. Run multiple repetitions and report distributions. Keep startup, first-tab creation, session restore, rendering workload, and idle measurements separate. Compare reports only for equivalent browser workloads.
 
 The harness reports host and command metadata but does not control cache state, thermal conditions, driver scheduling, or system load. It also samples rather than tracing short-lived processes. Treat reports as observations for a defined setup, not portable browser-performance claims.
