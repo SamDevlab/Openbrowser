@@ -28,7 +28,7 @@ bool SetEnvironment(const char* name, const std::filesystem::path& value) {
 #if defined(_WIN32)
     std::wstring wide_name;
     for (const char* p = name; *p; ++p) wide_name.push_back(static_cast<wchar_t>(*p));
-    return _wputenv_s(wide_name.c_str(), value.c_str()) == 0;
+    return SetEnvironmentVariableW(wide_name.c_str(), value.c_str()) != 0;
 #else
     return setenv(name, value.c_str(), 1) == 0;
 #endif
