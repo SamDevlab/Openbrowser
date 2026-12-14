@@ -2,6 +2,7 @@
 
 #include "aura_sidebar.h"
 #include "cef_browser_engine.h"
+#include "panel_localization.h"
 #include "system_ui_language.h"
 #include "core/navigation/internal_urls.h"
 
@@ -93,6 +94,7 @@ std::string SettingValue(const Locale locale, const std::string_view key, const 
 
 void ApplyAuraPreferences(const core::BrowserSettings& settings) {
     ApplyGlobalAuraSidebarState(settings.aura_sidebar_state);
+    SetPanelLocale(SettingsLocale(settings));
 
     if (auto* engine = CefBrowserEngine::ActiveInstance(); engine != nullptr) {
         engine->SetNewTabAppearance({
