@@ -12,6 +12,13 @@ O inglês é o idioma canônico de engenharia do projeto. Escreva código, comen
 
 O inglês (en-US) e o português do Brasil (pt-BR) são idiomas de produto de primeira classe. Textos visíveis ao usuário e traduções seguem as regras de [`docs/localization.md`](docs/localization.md) (em inglês).
 
+## Revisão e publicação
+
+Use os modelos de issue e pull request para registrar escopo, evidências e
+verificações pendentes. Para lançamentos, siga a
+[política de publicação](docs/publication-policy.md) e o
+[processo de lançamento](docs/release-process.md), disponíveis em inglês.
+
 ## Compilar e testar
 
 Consulte o [guia de build](docs/building.pt-BR.md) para ver os pré-requisitos, a configuração desktop e as verificações de integridade.
