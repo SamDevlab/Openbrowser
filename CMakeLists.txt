@@ -397,6 +397,10 @@ if(OPENBROWSER_BUILD_TESTS)
     find_package(Python3 COMPONENTS Interpreter QUIET)
     if(Python3_Interpreter_FOUND)
         add_test(
+            NAME openbrowser.new_tab_localization_template
+            COMMAND ${Python3_EXECUTABLE}
+                    "${CMAKE_CURRENT_SOURCE_DIR}/tests/new_tab_localization_tests.py")
+        add_test(
             NAME openbrowser.compatibility_harness
             COMMAND ${Python3_EXECUTABLE}
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/compatibility/test_compatibility_harness.py")
