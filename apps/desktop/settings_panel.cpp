@@ -47,7 +47,7 @@ Locale SettingsLocale(const core::BrowserSettings& settings) {
 }
 
 std::string DisplayValue(const Locale locale, std::string value) {
-    constexpr std::array<std::string_view, 13> known{
+    constexpr std::array<std::string_view, 14> known{
         "dark", "light", "system", "violet", "blue", "rose", "green",
         "compact", "expanded", "hidden", "aura", "midnight", "soft", "on"};
     for (const auto item : known) {
