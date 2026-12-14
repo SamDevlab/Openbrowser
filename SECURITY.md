@@ -1,5 +1,7 @@
 # Security policy
 
+**English** | [Português (Brasil)](SECURITY.pt-BR.md)
+
 Openbrowser is an experimental desktop browser and is not yet suitable for high-risk or highly sensitive browsing sessions.
 
 The current product renders untrusted web content through CEF/Chromium and includes local browser state, downloads, permissions, developer network tooling, compatibility infrastructure, profiles/workspaces and packaged Windows builds. Security work therefore focuses on maintaining strict boundaries between untrusted page content, browser-owned state, local files, developer tooling and optional providers.

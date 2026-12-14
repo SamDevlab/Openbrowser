@@ -119,6 +119,7 @@ Openbrowser is built around a few non-negotiable rules:
 The dependency rule is simple: **dependencies point inward**. Chromium, CEF, platform UI types, and hosted-service SDKs do not belong in the domain core.
 
 See [`docs/architecture.md`](docs/architecture.md) for the detailed boundaries and invariants.
+See the [roadmap](docs/roadmap.md) for release and development priorities.
 
 ## Core subsystems
 
@@ -176,6 +177,8 @@ Chromium 152.0.7977.83
 CEF is not vendored into the repository, and ordinary core builds do not download browser-engine binaries.
 
 ## Build and test the core
+
+The [build guide](docs/building.md) covers reproducible core and desktop builds.
 
 Requirements:
 

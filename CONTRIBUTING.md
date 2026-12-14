@@ -6,6 +6,8 @@ Openbrowser is at architecture-bootstrap stage. Small changes that preserve expl
 
 ## Build and test
 
+See the [build guide](docs/building.md) for prerequisites, desktop setup and integrity checks.
+
 ```bash
 cmake -S . -B build -DOPENBROWSER_BUILD_TESTS=ON
 cmake --build build

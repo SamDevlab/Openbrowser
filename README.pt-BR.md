@@ -123,6 +123,7 @@ O Openbrowser é construído sobre algumas regras inegociáveis:
 A regra de dependência é simples: **as dependências apontam para dentro**. Chromium, CEF, tipos de interface da plataforma e SDKs de serviços hospedados não pertencem ao núcleo de domínio.
 
 Consulte [`docs/architecture.md`](docs/architecture.md) (em inglês) para ver os limites e invariantes em detalhe.
+O [resumo da arquitetura](docs/architecture.pt-BR.md) e o [roteiro](docs/roadmap.pt-BR.md) apresentam os limites e as prioridades de desenvolvimento.
 
 ## Subsistemas principais
 
@@ -180,6 +181,8 @@ Chromium 152.0.7977.83
 O CEF não é incluído no repositório, e as builds comuns do núcleo não baixam binários do motor de navegação.
 
 ## Compilar e testar o núcleo
+
+O [guia de build](docs/building.pt-BR.md) cobre a compilação reproduzível do núcleo e do aplicativo desktop.
 
 Requisitos:
 

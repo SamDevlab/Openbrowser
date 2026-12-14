@@ -14,6 +14,8 @@ O inglês (en-US) e o português do Brasil (pt-BR) são idiomas de produto de pr
 
 ## Compilar e testar
 
+Consulte o [guia de build](docs/building.pt-BR.md) para ver os pré-requisitos, a configuração desktop e as verificações de integridade.
+
 ```bash
 cmake -S . -B build -DOPENBROWSER_BUILD_TESTS=ON
 cmake --build build

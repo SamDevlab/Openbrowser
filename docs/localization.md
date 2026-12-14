@@ -17,8 +17,8 @@ This document defines Openbrowser's language policy and records the current loca
 | Accessibility names and tooltips | Complete (hard-coded strings) | Not available |
 | README | [`README.md`](../README.md) | [`README.pt-BR.md`](../README.pt-BR.md) |
 | Contributor guide | [`CONTRIBUTING.md`](../CONTRIBUTING.md) | [`CONTRIBUTING.pt-BR.md`](../CONTRIBUTING.pt-BR.md) |
-| Security policy | [`SECURITY.md`](../SECURITY.md) | English only (canonical; reports may be written in Portuguese) |
-| Technical documentation (`docs/`) | Complete | English only by policy |
+| Security policy | [`SECURITY.md`](../SECURITY.md) | [Summary](../SECURITY.pt-BR.md); reports may be written in Portuguese |
+| Technical documentation (`docs/`) | Canonical | Selected [build](building.pt-BR.md), [architecture](architecture.pt-BR.md) and [roadmap](roadmap.pt-BR.md) guides |
 
 Openbrowser does **not** yet have a localization layer. Every user-facing string in the native UI and internal pages is an English literal at its call site, so there are no translation keys to keep in sync, and no runtime locale selection or fallback exists. The pt-BR user interface is therefore **not implemented**, and no release may claim pt-BR UI support until the work below has shipped and been verified.
 
