@@ -52,3 +52,5 @@ The hashes must match before extracting or running the package.
 ## Failure policy
 
 Do not publish around a failing gate. Fix the defect on a branch, merge it through the normal PR/CI flow, then create a new release tag. A failed or partially published release must not be treated as valid merely because the ZIP can be downloaded.
+
+Before a release, confirm that the Engine Security Monitor schedule is enabled in GitHub Actions and that its latest run is recent. GitHub can disable scheduled workflows after 60 days without repository activity; re-enable the workflow and run it manually if needed.
