@@ -139,6 +139,7 @@ void TestWorkspacePermissionIsolation() {
     const std::string origin = "https://example.test";
     policy.SetWorkspaceOrigin("work", origin, Capability::Camera, CapabilityDecision::Allow);
     policy.SetOrigin(origin, Capability::Microphone, CapabilityDecision::Allow);
+    policy.SetOrigin(origin, Capability::PageNetwork, CapabilityDecision::Deny);
     Require(policy.Resolve(Capability::Camera, {.workspace_id = "work", .origin = origin}) == CapabilityDecision::Allow,
         "Workspace grant applies in its workspace");
     Require(policy.Resolve(Capability::Camera, {.workspace_id = "personal", .origin = origin}) == CapabilityDecision::Ask &&
@@ -146,6 +147,10 @@ void TestWorkspacePermissionIsolation() {
         "Workspace grant cannot cross partitions");
     Require(policy.Resolve(Capability::Microphone, {.workspace_id = "work", .origin = origin}) == CapabilityDecision::Ask,
         "Default grants cannot cross into work");
+    Require(policy.Resolve(Capability::PageNetwork, {.workspace_id = "work", .origin = origin}) == CapabilityDecision::Deny,
+        "Legacy network restrictions apply across workspaces");
+    Require(policy.Resolve(Capability::PageNetwork, {.workspace_id = "work", .origin = origin, .private_session = true}) == CapabilityDecision::Deny,
+        "Legacy network restrictions also apply in private sessions");
     Require(policy.Resolve(Capability::Camera, {.workspace_id = "work", .origin = origin, .private_session = true}) == CapabilityDecision::Ask &&
         policy.Resolve(Capability::Microphone, {.origin = origin, .private_session = true}) == CapabilityDecision::Ask,
         "Private sessions cannot read remembered permissions");

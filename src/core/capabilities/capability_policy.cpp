@@ -484,6 +484,16 @@ CapabilityDecision CapabilityPolicy::Resolve(
         }
     }
 
+    // Legacy network rules remain global, including in private sessions.
+    // Remembered site permissions remain confined to their workspace.
+    if (capability == Capability::PageNetwork && context.origin) {
+        if (const auto origin = ExtractOrigin(*context.origin)) {
+            const auto scope = origin_rules_.find(*origin);
+            if (scope != origin_rules_.end()) {
+                if (const auto decision = FindDecision(scope->second, capability)) return *decision;
+            }
+        }
+    }
     const auto normalized_origin = !context.private_session && context.origin ? ExtractOrigin(*context.origin) : std::nullopt;
     if (normalized_origin) {
         if (context.workspace_id && !context.workspace_id->empty() && *context.workspace_id != "default") {
