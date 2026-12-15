@@ -335,6 +335,10 @@ const Tab* BrowserSession::FindTab(const TabId& tab_id) const {
 const std::vector<Tab>& BrowserSession::Tabs() const noexcept { return tabs_; }
 const std::optional<TabId>& BrowserSession::ActiveTabId() const noexcept { return active_tab_id_; }
 
+void BrowserSession::OnTabCloseRequested(const TabId& tab_id) {
+    static_cast<void>(CloseTab(tab_id));
+}
+
 void BrowserSession::OnNavigationStarted(const engine::NavigationStartedEvent& event) {
     const auto it = FindMutable(event.tab_id);
     if (it == tabs_.end() || it->lifecycle == TabLifecycle::Discarded) return;

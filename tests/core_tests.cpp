@@ -1,6 +1,7 @@
 #include "core/capabilities/capability_policy.h"
 #include "core/focus_queue/focus_queue.h"
 #include "core/session/browser_session.h"
+#include "core/tabs/tab_close_routing.h"
 #include "fakes/fake_browser_engine.h"
 
 #include <iostream>
@@ -183,6 +184,25 @@ void TestBrowserSessionClosingFirstTabKeepsRemainingTabsAlive() {
     Require(session.ActiveTabId() == std::optional<openbrowser::core::TabId>{"fourth"}, "closing non-active tab preserves active tab");
 }
 
+void TestBrowserCloseRouting() {
+    using openbrowser::core::BrowserCloseRoute;
+    using openbrowser::core::RouteBrowserClose;
+    Require(RouteBrowserClose(false) == BrowserCloseRoute::RemoveTabView,
+        "individual browser close routes to its tab view");
+    Require(RouteBrowserClose(true) == BrowserCloseRoute::ContinueWindowClose,
+        "explicit window shutdown permits the window close route");
+
+    openbrowser::tests::FakeBrowserEngine engine;
+    openbrowser::core::BrowserSession session(engine);
+    Require(session.OpenTab(MakeTab("first", "https://first.test", "First")), "open first tab");
+    Require(session.OpenTab(MakeTab("second", "https://second.test", "Second"), false), "open second tab");
+    Require(session.OpenTab(MakeTab("third", "https://third.test", "Third"), false), "open third tab");
+    session.OnTabCloseRequested("first");
+    Require(session.Tabs().size() == 2 && session.FindTab("first") == nullptr &&
+        session.ActiveTabId() == std::optional<openbrowser::core::TabId>{"second"},
+        "browser-requested close preserves other tabs and selects a fallback");
+}
+
 void TestBrowserSessionNormalizesNewTabLifecycle() {
     openbrowser::tests::FakeBrowserEngine engine;
     openbrowser::core::BrowserSession session(engine);
@@ -293,6 +313,7 @@ int main() {
     TestBrowserSessionBackgroundAndSuspension();
     TestBrowserSessionNavigationAndCloseFallback();
     TestBrowserSessionClosingFirstTabKeepsRemainingTabsAlive();
+    TestBrowserCloseRouting();
     TestBrowserSessionNormalizesNewTabLifecycle();
     TestEngineNavigationEventsAreAuthoritative();
     TestEngineFailureTitleAndCrashEvents();
