@@ -12,6 +12,7 @@ struct BrowserSettings {
     bool restore_session_on_startup{true};
     std::string home_page_url{navigation::kNewTabUrl};
     std::string downloads_directory;
+    std::string language_preference{"system"};  // system | en-US | pt-BR
 
     // Project Aura personalization. String-backed values keep settings.json
     // forward-compatible while the visual system is still evolving.

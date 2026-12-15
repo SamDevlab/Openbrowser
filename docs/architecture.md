@@ -58,6 +58,8 @@ A tab is a browser-domain object. Renderer handles are adapter details and must 
 
 The Focus Queue is not a vertical-tabs implementation. It is an ordered intent model. A queue item can reference a live tab, but can also retain only a URL/context and therefore survive tab suspension or discard.
 
+The core's [resource management policies](resource-management.md) describe deterministic tab selection and cache eviction planning.
+
 Initial invariants:
 
 - queue item IDs are unique;
@@ -102,6 +104,14 @@ The browser engine is an adapter. Core/application code issues browser-domain co
 The first bring-up is Chromium-family because compatibility and mature rendering are higher priority than implementing a web engine. This does not imply that Chromium types are permitted in the core.
 
 The selected bootstrap adapter is Chromium Embedded Framework (CEF). The initial desktop shell may use CEF Views and a custom-controlled browser surface to get a cross-platform executable running without adopting Chrome's product-level tab/session model.
+
+An independent-renderer experiment is tracked separately from the supported
+browser adapter. Its local-only C++20 prototype is described in
+[`experimental-renderer.md`](experimental-renderer.md); it accepts deterministic
+local fixtures and does not load URLs or remote resources. It is not connected
+to the desktop browser and is not a replacement for CEF. Tagged releases,
+`main`, and experimental branches can therefore have different engine states;
+only a qualified release tag defines the engine shipped to users.
 
 A deeper Chromium integration or maintained fork can replace CEF when privacy, process-model, fingerprinting, extension or networking requirements exceed the embedding surface. That migration is an adapter change, not a rewrite of BrowserSession, Focus Queue or capability policy.
 

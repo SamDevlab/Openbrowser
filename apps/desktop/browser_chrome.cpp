@@ -1,6 +1,8 @@
 #include "browser_chrome.h"
 
 #include "cef_browser_engine.h"
+#include "auxiliary_localization.h"
+#include "chrome_localization.h"
 #include "find_bar.h"
 #include "icon_system.h"
 #include "core/capabilities/capability_policy.h"
@@ -129,33 +131,34 @@ BrowserChrome::BrowserChrome(
     toolbar_layout_ = toolbar_->SetToBoxLayout(toolbar_settings);
 
     back_button_ = CefLabelButton::CreateLabelButton(make_delegate(ChromeAction::Back), "");
-    ConfigureIconButton(back_button_, IconId::Back, "", "Back", "Go back");
+    ConfigureIconButton(back_button_, IconId::Back, "", ChromeText(locale_, "chrome.back.name"), ChromeText(locale_, "chrome.back.tip"));
     forward_button_ = CefLabelButton::CreateLabelButton(make_delegate(ChromeAction::Forward), "");
-    ConfigureIconButton(forward_button_, IconId::Forward, "", "Forward", "Go forward");
+    ConfigureIconButton(forward_button_, IconId::Forward, "", ChromeText(locale_, "chrome.forward.name"), ChromeText(locale_, "chrome.forward.tip"));
     reload_button_ = CefLabelButton::CreateLabelButton(make_delegate(ChromeAction::Reload), "");
-    ConfigureIconButton(reload_button_, IconId::Reload, "", "Reload", "Reload the current page");
+    ConfigureIconButton(reload_button_, IconId::Reload, "", ChromeText(locale_, "chrome.reload.name"), ChromeText(locale_, "chrome.reload.tip"));
     security_badge_ = CefLabelButton::CreateLabelButton(
         make_delegate(ChromeAction::ToggleSecurityDetails), "");
     ConfigureIconButton(
-        security_badge_, IconId::Security, "", "Connection security", "Show connection security details");
+        security_badge_, IconId::Security, "", ChromeText(locale_, "chrome.security.name"), ChromeText(locale_, "chrome.security.tip"));
     address_bar_ = CefTextfield::CreateTextfield(address_delegate_);
-    address_bar_->SetPlaceholderText("Search or enter an address");
+    address_bar_->SetPlaceholderText(ChromeText(locale_, "chrome.address"));
+    address_bar_->SetAccessibleName(ChromeText(locale_, "chrome.address"));
     bookmarks_button_ = CefLabelButton::CreateLabelButton(
         make_delegate(ChromeAction::ToggleBookmarksBar), "");
     ConfigureIconButton(
-        bookmarks_button_, IconId::Bookmark, "", "Bookmarks", "Show or hide the bookmarks bar");
+        bookmarks_button_, IconId::Bookmark, "", ChromeText(locale_, "chrome.bookmarks.name"), ChromeText(locale_, "chrome.bookmarks.tip"));
     downloads_button_ = CefLabelButton::CreateLabelButton(
         make_delegate(ChromeAction::ToggleDownloadsPanel), "");
     ConfigureIconButton(
-        downloads_button_, IconId::Download, "", "Downloads", "Show downloads");
+        downloads_button_, IconId::Download, "", ChromeText(locale_, "chrome.downloads.name"), ChromeText(locale_, "chrome.downloads.tip"));
     profile_button_ = CefLabelButton::CreateLabelButton(
         make_delegate(ChromeAction::ToggleProfile), "");
     ConfigureIconButton(
-        profile_button_, IconId::Profile, "", "Profile", "Switch profile");
+        profile_button_, IconId::Profile, "", ChromeText(locale_, "chrome.profile.name"), ChromeText(locale_, "chrome.profile.tip"));
     palette_button_ = CefLabelButton::CreateLabelButton(
         make_delegate(ChromeAction::ToggleCommandPalette), "");
     ConfigureIconButton(
-        palette_button_, IconId::More, "", "Command palette", "Open command palette");
+        palette_button_, IconId::More, "", ChromeText(locale_, "chrome.palette.name"), ChromeText(locale_, "chrome.palette.tip"));
 
     // Aura keeps the permanent chrome intentionally small. Find and zoom remain
     // first-class browser actions through shortcuts/Command Palette, but no
@@ -308,18 +311,10 @@ void BrowserChrome::OnPermissionPromptDismissed(const uint64_t prompt_id) {
 
 void BrowserChrome::ShowPrompt(const core::PermissionPrompt& prompt) {
     current_prompt_id_ = prompt.prompt_id;
-    std::string caps_str;
-    for (std::size_t i = 0; i < prompt.capabilities.size(); ++i) {
-        if (i > 0) {
-            caps_str += ", ";
-        }
-        caps_str += core::ToString(prompt.capabilities[i]);
-    }
-
-    const std::string prefix = private_mode_ ? "Private permission: " : "Permission: ";
-    prompt_label_->SetText(prefix + prompt.origin + " wants access to: " + caps_str);
+    prompt_label_->SetText(AuxiliaryPermissionPrompt(locale_, private_mode_, prompt));
     always_allow_button_->SetEnabled(!private_mode_);
-    block_button_->SetText(private_mode_ ? "Block once" : "Block");
+    block_button_->SetText(AuxiliaryText(locale_,
+        private_mode_ ? "aux.permission.block_once" : "aux.permission.block"));
     prompt_panel_->SetVisible(true);
     container_->Layout();
 }
@@ -330,21 +325,25 @@ void BrowserChrome::UpdateSecurityDetails() {
         return;
     }
 
-    std::string text = "Site: " + (current_origin_.empty() ? "No origin" : current_origin_);
+    const std::string origin = current_origin_.empty()
+        ? AuxiliaryText(locale_, "aux.security.no_origin") : current_origin_;
+    const core::localization::Argument argument{"origin", origin};
+    std::string text = core::localization::Translate(
+        locale_, "aux.security.site", std::span(&argument, 1));
     if (private_mode_) {
-        text += " | Private session: permission choices are not persisted";
+        text += " | " + AuxiliaryText(locale_, "aux.security.private_note");
     }
     if (engine_ && engine_->Policy() && !current_origin_.empty()) {
         const auto rules = engine_->Policy()->GetOriginRules(current_origin_);
         if (!rules.empty()) {
-            text += " | Remembered origin rules: ";
+            text += " | " + AuxiliaryText(locale_, "aux.security.rules") + ": ";
             for (const auto& [cap, dec] : rules) {
-                text += std::string(core::ToString(cap)) + ": " +
-                    (dec == core::CapabilityDecision::Allow ? "Allow " :
-                     (dec == core::CapabilityDecision::Deny ? "Deny " : "Ask "));
+                text += AuxiliaryCapability(locale_, cap) + ": " + AuxiliaryText(locale_,
+                    dec == core::CapabilityDecision::Allow ? "aux.security.allow" :
+                    (dec == core::CapabilityDecision::Deny ? "aux.security.deny" : "aux.security.ask")) + " ";
             }
         } else {
-            text += " | Default permissions policy";
+            text += " | " + AuxiliaryText(locale_, "aux.security.default");
         }
     }
     security_details_label_->SetText(text);
@@ -498,18 +497,19 @@ void BrowserChrome::SetPrivateMode(const bool enabled) {
 void BrowserChrome::UpdatePrivatePresentation() {
     if (profile_button_) {
         SetIcon(profile_button_, private_mode_ ? IconId::PrivateProfile : IconId::Profile);
-        profile_button_->SetAccessibleName(private_mode_ ? "Private profile" : "Default profile");
-        profile_button_->SetTooltipText(private_mode_ ? "Private profile" : "Default profile");
+        profile_button_->SetAccessibleName(ChromeText(locale_, private_mode_ ? "chrome.profile.private" : "chrome.profile.default"));
+        profile_button_->SetTooltipText(ChromeText(locale_, private_mode_ ? "chrome.profile.private" : "chrome.profile.default"));
     }
     if (address_bar_) {
         address_bar_->SetPlaceholderText(
-            private_mode_ ? "Private - search or enter an address" : "Search or enter an address");
+            ChromeText(locale_, private_mode_ ? "chrome.address.private" : "chrome.address"));
     }
     if (always_allow_button_) {
         always_allow_button_->SetEnabled(!private_mode_);
     }
     if (block_button_) {
-        block_button_->SetText(private_mode_ ? "Block once" : "Block");
+        block_button_->SetText(AuxiliaryText(locale_,
+            private_mode_ ? "aux.permission.block_once" : "aux.permission.block"));
     }
     if (reset_permissions_button_) {
         reset_permissions_button_->SetEnabled(!private_mode_ && !current_origin_.empty());
@@ -521,6 +521,35 @@ void BrowserChrome::UpdatePrivatePresentation() {
 
 void BrowserChrome::SetSearchProvider(core::navigation::SearchProvider provider) {
     search_provider_ = std::move(provider);
+}
+
+void BrowserChrome::SetLocale(const core::localization::Locale locale) {
+    CEF_REQUIRE_UI_THREAD();
+    if (locale_ == locale) return;
+    locale_ = locale;
+    const auto update = [this](CefRefPtr<CefLabelButton> button, const char* name, const char* tip) {
+        if (!button) return;
+        button->SetAccessibleName(ChromeText(locale_, name));
+        button->SetTooltipText(ChromeText(locale_, tip));
+    };
+    update(back_button_, "chrome.back.name", "chrome.back.tip");
+    update(forward_button_, "chrome.forward.name", "chrome.forward.tip");
+    update(reload_button_, "chrome.reload.name", "chrome.reload.tip");
+    update(security_badge_, "chrome.security.name", "chrome.security.tip");
+    update(bookmarks_button_, "chrome.bookmarks.name", "chrome.bookmarks.tip");
+    update(downloads_button_, "chrome.downloads.name", "chrome.downloads.tip");
+    update(palette_button_, "chrome.palette.name", "chrome.palette.tip");
+    if (address_bar_) address_bar_->SetAccessibleName(ChromeText(locale_, "chrome.address"));
+    if (find_bar_) find_bar_->RefreshLocalization();
+    if (allow_once_button_) allow_once_button_->SetText(AuxiliaryText(locale_, "aux.permission.once"));
+    if (always_allow_button_) always_allow_button_->SetText(AuxiliaryText(locale_, "aux.permission.always"));
+    if (reset_permissions_button_) reset_permissions_button_->SetText(AuxiliaryText(locale_, "aux.permission.reset"));
+    if (engine_ && session_.ActiveTabId().has_value()) {
+        const auto prompt = engine_->FindPromptForTab(*session_.ActiveTabId());
+        if (prompt) ShowPrompt(*prompt);
+    }
+    UpdatePrivatePresentation();
+    SyncAddressFromSession(session_);
 }
 
 bool BrowserChrome::HandleAddressKeyEvent(
@@ -650,8 +679,8 @@ void BrowserChrome::SyncAddressFromSession(const core::BrowserSession& session) 
     const bool is_loading = (tab->navigation_state == core::NavigationState::Loading);
     if (reload_button_) {
         SetIcon(reload_button_, IconId::Reload);
-        reload_button_->SetAccessibleName(is_loading ? "Stop loading" : "Reload");
-        reload_button_->SetTooltipText(is_loading ? "Stop loading" : "Reload the current page");
+        reload_button_->SetAccessibleName(ChromeText(locale_, is_loading ? "chrome.stop" : "chrome.reload.name"));
+        reload_button_->SetTooltipText(ChromeText(locale_, is_loading ? "chrome.stop" : "chrome.reload.tip"));
     }
 
     const std::string& display_url = tab->pending_url.has_value() ? *tab->pending_url : tab->url;
@@ -676,20 +705,20 @@ void BrowserChrome::SyncAddressFromSession(const core::BrowserSession& session) 
     current_origin_ = core::CapabilityPolicy::ExtractOrigin(display_url).value_or("");
     if (display_url.rfind("https://", 0) == 0) {
         SetIcon(security_badge_, IconId::Security);
-        security_badge_->SetAccessibleName(private_mode_ ? "Private secure connection" : "Secure connection");
-        security_badge_->SetTooltipText("Secure connection");
+        security_badge_->SetAccessibleName(ChromeText(locale_, private_mode_ ? "chrome.connection.private_secure" : "chrome.connection.secure"));
+        security_badge_->SetTooltipText(ChromeText(locale_, "chrome.connection.secure"));
     } else if (display_url.rfind("http://", 0) == 0) {
         SetIcon(security_badge_, IconId::SecurityWarning);
-        security_badge_->SetAccessibleName(private_mode_ ? "Private connection warning" : "Connection warning");
-        security_badge_->SetTooltipText("Connection warning");
+        security_badge_->SetAccessibleName(ChromeText(locale_, private_mode_ ? "chrome.connection.private_warning" : "chrome.connection.warning"));
+        security_badge_->SetTooltipText(ChromeText(locale_, "chrome.connection.warning"));
     } else if (display_url.rfind("about:", 0) == 0) {
         SetIcon(security_badge_, IconId::InternalPage);
-        security_badge_->SetAccessibleName("Internal Openbrowser page");
-        security_badge_->SetTooltipText("Internal Openbrowser page");
+        security_badge_->SetAccessibleName(ChromeText(locale_, "chrome.connection.internal"));
+        security_badge_->SetTooltipText(ChromeText(locale_, "chrome.connection.internal"));
     } else {
         SetIcon(security_badge_, IconId::InternalPage);
-        security_badge_->SetAccessibleName("Page connection");
-        security_badge_->SetTooltipText("Page connection");
+        security_badge_->SetAccessibleName(ChromeText(locale_, "chrome.connection.page"));
+        security_badge_->SetTooltipText(ChromeText(locale_, "chrome.connection.page"));
     }
 
     UpdateSecurityDetails();
