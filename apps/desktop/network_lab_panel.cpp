@@ -1,6 +1,7 @@
 #include "network_lab_panel.h"
 
 #include "core/network/network_filter_query.h"
+#include "core/localization/format.h"
 #include "core/session/browser_session.h"
 #include "deferred_ui_action.h"
 #include "panel_localization.h"
@@ -41,13 +42,7 @@ std::string ExtractHost(const std::string& url) {
 }
 
 std::string FormatBytes(const std::size_t bytes) {
-    if (bytes >= 1024 * 1024) {
-        return std::to_string(bytes / (1024 * 1024)) + " MB";
-    }
-    if (bytes >= 1024) {
-        return std::to_string(bytes / 1024) + " KB";
-    }
-    return std::to_string(bytes) + " B";
+    return core::localization::FormatByteSize(PanelLocale(), bytes);
 }
 
 }  // namespace

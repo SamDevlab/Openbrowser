@@ -39,6 +39,7 @@ add_library(openbrowser_core
     src/core/storage/json_helper.cpp
     src/core/settings/settings_manager.cpp
     src/core/localization/localization.cpp
+    src/core/localization/format.cpp
     src/core/ui/transient_panel_state.cpp
 )
 

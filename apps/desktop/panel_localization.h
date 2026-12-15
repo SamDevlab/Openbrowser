@@ -16,6 +16,10 @@ inline void SetPanelLocale(const core::localization::Locale locale) noexcept {
     panel_locale.store(locale);
 }
 
+[[nodiscard]] inline core::localization::Locale PanelLocale() noexcept {
+    return panel_locale.load();
+}
+
 [[nodiscard]] inline std::string PanelText(
     const std::string_view key, const std::span<const core::localization::Argument> arguments = {}) {
     return core::localization::Translate(panel_locale.load(), key, arguments);

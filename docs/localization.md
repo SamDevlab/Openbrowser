@@ -70,3 +70,8 @@ are included in the built-in catalogs and checked by the same parity test.
 Use the named `{value}` placeholder for labels whose selected value changes.
 The toolbar and utility panels use corresponding `chrome_*` and `panel_*`
 catalog files. User data and raw diagnostic values are preserved as supplied.
+
+The core's `format.h` formats numbers, binary byte sizes and calendar dates
+using the selected locale without changing the process locale. Dates are
+validated as Gregorian dates; callers choose the time zone before formatting.
+Network Lab uses the byte size formatter for displayed transfer sizes.
