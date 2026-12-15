@@ -32,6 +32,8 @@ set(OPENBROWSER_DESKTOP_COMMON_SOURCES
     tab_strip.h
     network_lab_panel.cpp
     network_lab_panel.h
+    performance_events.cpp
+    performance_events.h
     bookmarks_bar.cpp
     bookmarks_bar.h
     command_palette_overlay.cpp

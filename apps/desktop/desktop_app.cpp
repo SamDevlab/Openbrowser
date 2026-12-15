@@ -1,4 +1,5 @@
 #include "desktop_app.h"
+#include "performance_events.h"
 #include "system_ui_language.h"
 
 #include "core/navigation/internal_urls.h"
@@ -157,6 +158,7 @@ public:
         window->AddChildView(root_panel);
         root_panel->Layout();
         window->Show();
+        RecordPerformanceEvent(PerformanceEvent::StartupComplete);
     }
 
     bool OnAccelerator(CefRefPtr<CefWindow> /*window*/, int command_id) override {
@@ -517,6 +519,9 @@ void DesktopApp::OnContextInitialized() {
         const auto snapshot = core::SessionPersistence::LoadFromFile(session_file_path_);
         if (snapshot.has_value() && !snapshot->tabs.empty()) {
             restored = core::SessionPersistence::RestoreSession(*session_, *focus_queue_, *snapshot);
+            if (restored && !session_->Tabs().empty()) {
+                RecordPerformanceEvent(PerformanceEvent::SessionRestored);
+            }
         }
     }
 
