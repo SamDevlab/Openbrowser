@@ -38,7 +38,7 @@ Preserve any libFuzzer crash artifact as a regression seed and add a focused ass
 
 The optional `tests/experimental_renderer/lexbor_probe.cpp` adapts a fixed Lexbor document into the existing node vector. It tests attribute and text conversion and exposes the standards-based tree builder's inserted elements. Lexbor is Apache-2.0, C99 and provides a native C API. It offers a direct integration route for this C++ project and an HTML living-standard parser. A production adapter would still need source-offset handling, allocation and input budgets, namespace decisions and license review. The probe does not populate source spans. No dependency is bundled or selected by the build.
 
-The [html5ever](https://github.com/servo/html5ever) parser provides a standards-oriented Rust implementation under Apache-2.0/MIT licensing. Integrating it here would require a Rust toolchain and an FFI or tree-sink boundary with explicit ownership. Its tokenizer and tree-building coverage make it a useful comparison. A Rust toolchain was unavailable for the local experiment, so no html5ever timing was measured. [Lexbor](https://github.com/lexbor/lexbor) is the simpler candidate for a future native adapter trial. The existing parser remains the current bounded experiment.
+The [html5ever](https://github.com/servo/html5ever) parser provides a standards-oriented Rust implementation under Apache-2.0/MIT licensing. Its tokenizer and tree-building coverage make it a useful comparison. An optional Rust-to-C++ probe is described below. [Lexbor](https://github.com/lexbor/lexbor) offers a direct native C boundary. The existing parser remains the current bounded experiment.
 
 To reproduce the Lexbor probe on a Unix-like host from the repository root, build the pinned release separately and link the probe against its static library.
 
@@ -58,3 +58,45 @@ records source offsets and diagnostics. Seven alternating samples each average
 five iterations after a warmup. The workloads are synthetic and host load was
 uncontrolled. These timings cannot establish standards coverage or general
 performance superiority.
+
+### Optional html5ever adapter
+
+`tests/experimental_renderer/html5ever_probe` builds a standalone Rust static
+library. The C++ probe copies element names, text, attributes and child links
+into the same `Node` representation as the native parser. Callbacks copy data
+before returning and never unwind across the ABI. The probe uses a UTF-8 input
+limit of 1 MiB, a traversal depth of 128, 16,384 nodes, 64 attributes per
+element and 8 KiB per attribute. These limits apply to conversion after the
+Rust parser builds its tree. They do not bound all parser allocations.
+Namespaces, template contents, source spans and parse diagnostics are not
+converted. This is not a production parser or an untrusted-input boundary.
+
+The lockfile pins html5ever 0.27.0 and markup5ever_rcdom 0.3.0 with registry
+checksums. Both declare MIT OR Apache-2.0. Transitive packages include MIT,
+Apache-2.0 alternatives and Unicode-3.0 terms. Review the resolved dependency
+licenses and notices before distribution. The optional probe is outside CMake
+and does not add a Rust dependency to the product.
+
+From the repository root on Linux with Rust 1.85.1 installed through rustup
+and a C++20 compiler:
+
+```sh
+export CARGO_TARGET_DIR=/tmp/openbrowser-html5ever-target
+cargo +1.85.1 build --locked --release --manifest-path tests/experimental_renderer/html5ever_probe/Cargo.toml
+c++ -O2 -std=c++20 -Isrc tests/experimental_renderer/html5ever_probe.cpp \
+  src/experimental_renderer/html_parser.cpp \
+  "$CARGO_TARGET_DIR/release/libopenbrowser_html5ever_probe.a" \
+  -ldl -lpthread -lm -o /tmp/openbrowser-html5ever-probe
+/tmp/openbrowser-html5ever-probe
+/tmp/openbrowser-html5ever-probe --benchmark
+```
+
+The smoke fixture checks implied elements, attribute conversion, entity
+decoding and malformed paragraph recovery. It also checks invalid UTF-8,
+oversized input and excessive depth rejection. The [WSL sample](benchmarks/html5ever-wsl-rust185.json)
+uses the same generated lists as the Lexbor probe, with seven alternating
+samples of five iterations after warmup. Timings include the Rust parser,
+tree traversal, C callbacks and C++ node copies. Native timings include source
+spans and diagnostics. Shared host load was uncontrolled and the two parsers
+perform different standards work. These measurements cannot establish general
+performance or standards coverage.
