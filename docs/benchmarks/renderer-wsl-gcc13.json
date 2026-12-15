@@ -1,0 +1,98 @@
+{
+  "schema": "openbrowser.renderer-benchmark.v1",
+  "platform": "Linux-4.4.0-26100-Microsoft-x86_64-with-glibc2.39",
+  "machine": "x86_64",
+  "python": "3.12.3",
+  "runs": 10,
+  "executable_sha256": "cbad5eb4369326d254c71d1b5f67aaba0679d1e4de2bf624b1cab03dc6f1dae4",
+  "fixture_sha256": "e10b1e9127f1f2fb79f069dc8a2e05542468a5cbb17e931e7a01585bd00772ee",
+  "workload": "Process startup, local HTML render and PPM file write",
+  "samples": [
+    {
+      "wall_ms": 100.8101,
+      "user_ms": 15.625,
+      "system_ms": 31.25,
+      "max_child_rss_bytes": 12972032
+    },
+    {
+      "wall_ms": 64.2431,
+      "user_ms": 15.625,
+      "system_ms": 0.0,
+      "max_child_rss_bytes": 12976128
+    },
+    {
+      "wall_ms": 68.1322,
+      "user_ms": 31.25,
+      "system_ms": 15.625,
+      "max_child_rss_bytes": 12972032
+    },
+    {
+      "wall_ms": 48.7037,
+      "user_ms": 15.625,
+      "system_ms": 15.625,
+      "max_child_rss_bytes": 12972032
+    },
+    {
+      "wall_ms": 79.9067,
+      "user_ms": 0.0,
+      "system_ms": 15.625,
+      "max_child_rss_bytes": 12972032
+    },
+    {
+      "wall_ms": 183.8055,
+      "user_ms": 0.0,
+      "system_ms": 15.625,
+      "max_child_rss_bytes": 12972032
+    },
+    {
+      "wall_ms": 61.6967,
+      "user_ms": 0.0,
+      "system_ms": 46.875,
+      "max_child_rss_bytes": 12967936
+    },
+    {
+      "wall_ms": 66.8798,
+      "user_ms": 0.0,
+      "system_ms": 31.25,
+      "max_child_rss_bytes": 12972032
+    },
+    {
+      "wall_ms": 52.5706,
+      "user_ms": 15.625,
+      "system_ms": 15.625,
+      "max_child_rss_bytes": 12972032
+    },
+    {
+      "wall_ms": 124.0916,
+      "user_ms": 31.25,
+      "system_ms": 15.625,
+      "max_child_rss_bytes": 12972032
+    }
+  ],
+  "distribution": {
+    "wall_ms": {
+      "min": 48.7037,
+      "median": 67.506,
+      "p95": 183.8055,
+      "max": 183.8055
+    },
+    "user_ms": {
+      "min": 0.0,
+      "median": 15.625,
+      "p95": 31.25,
+      "max": 31.25
+    },
+    "system_ms": {
+      "min": 0.0,
+      "median": 15.625,
+      "p95": 46.875,
+      "max": 46.875
+    },
+    "max_child_rss_bytes": {
+      "min": 12967936,
+      "median": 12972032.0,
+      "p95": 12976128,
+      "max": 12976128
+    }
+  }
+}

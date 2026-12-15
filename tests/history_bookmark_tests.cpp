@@ -54,6 +54,21 @@ void TestHistorySearchAndRanking() {
     Require(all_results[0].url == "https://news.ycombinator.com", "Most visited should be ranked first");
 }
 
+void TestHistoryListLimitAndWorkspaceClear() {
+    using namespace openbrowser::core;
+    HistoryManager history;
+    history.RecordVisit("https://example.com/a", "Work A", "work");
+    history.RecordVisit("https://example.com/b", "Work B", "work");
+    history.RecordVisit("https://example.com/a", "Personal A", "personal");
+    Require(history.ListHistory(0).empty(), "Zero limit returns no entries");
+    Require(history.ListHistory(2).size() == 2, "List honors limit");
+    Require(history.ListHistory(100).size() == 3, "List includes all available entries");
+    history.ClearWorkspaceHistory("work");
+    const auto remaining = history.ListHistory();
+    Require(remaining.size() == 1 && remaining[0].workspace_id == "personal",
+            "Workspace clearing preserves other workspaces");
+}
+
 void TestBookmarkOperations() {
     using namespace openbrowser::core;
 
@@ -120,6 +135,7 @@ int main() {
     TestHistoryPrivacyControls();
     TestHistoryRecordingAndDeduplication();
     TestHistorySearchAndRanking();
+    TestHistoryListLimitAndWorkspaceClear();
     TestBookmarkOperations();
 
     if (failures != 0) {

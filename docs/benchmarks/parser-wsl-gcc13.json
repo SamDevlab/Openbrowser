@@ -1,0 +1,12 @@
+{
+  "schema": "openbrowser.parser-comparison.v1",
+  "lexbor": "2.7.0",
+  "samples_per_fixture": 7,
+  "iterations_per_sample": 5,
+  "fixtures": [
+    {"rows": 50, "input_bytes": 1975, "native_ms": {"min": 0.0443, "median": 0.0737, "max": 0.0827}, "lexbor_adapter_ms": {"min": 0.1909, "median": 0.2996, "max": 0.3843}},
+    {"rows": 500, "input_bytes": 19475, "native_ms": {"min": 0.4162, "median": 0.5761, "max": 0.8695}, "lexbor_adapter_ms": {"min": 1.6366, "median": 2.0758, "max": 2.3201}},
+    {"rows": 2000, "input_bytes": 78975, "native_ms": {"min": 4.8152, "median": 5.1592, "max": 6.2781}, "lexbor_adapter_ms": {"min": 6.7174, "median": 8.1468, "max": 8.9846}}
+  ],
+  "checksum": 368712
+}

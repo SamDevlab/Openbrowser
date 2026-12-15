@@ -1,5 +1,10 @@
 # Localization
 
+English is the canonical engineering language. English (en-US) and Brazilian
+Portuguese (pt-BR) are first-class product and documentation languages.
+Translated guides should track the English source and identify material changes
+that still need translation. Product names remain unchanged across languages.
+
 Openbrowser core provides a small, engine-independent localization layer in
 `core/localization/localization.h`. It has no CEF, Chromium, UI-framework or
 network dependencies. The first catalogs are en-US and pt-BR; this is a core

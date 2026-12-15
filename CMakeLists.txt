@@ -2,8 +2,16 @@ cmake_minimum_required(VERSION 3.24)
 
 project(Openbrowser VERSION 0.3.0 LANGUAGES C CXX)
 
+option(OPENBROWSER_BUILD_JS_EXPERIMENT "Build the local JavaScript runtime experiment" OFF)
+
 option(OPENBROWSER_BUILD_TESTS "Build Openbrowser core tests" ON)
 option(OPENBROWSER_BUILD_DESKTOP "Configure the pinned CEF desktop adapter" OFF)
+option(OPENBROWSER_BUILD_SYSTEMS_BENCHMARKS "Build local systems benchmarks" OFF)
+
+if(OPENBROWSER_BUILD_SYSTEMS_BENCHMARKS)
+    add_executable(openbrowser_history_memory_benchmark tools/history_memory_benchmark.cpp)
+    target_link_libraries(openbrowser_history_memory_benchmark PRIVATE openbrowser_core)
+endif()
 
 add_library(openbrowser_core
     src/core/focus_queue/focus_queue.cpp
@@ -15,6 +23,7 @@ add_library(openbrowser_core
     src/core/session/session_privacy_orchestrator.cpp
     src/core/session/focus_session_controller.cpp
     src/core/session/session_persistence.cpp
+    src/core/session/restore_scheduler.cpp
     src/core/session/tab_discard_policy.cpp
     src/core/workspaces/workspace_manager.cpp
     src/core/transfers/transfer_broker.cpp
@@ -64,14 +73,61 @@ target_link_libraries(openbrowser_network_trace PUBLIC Openbrowser::Core)
 # Isolated, deterministic rendering research prototype. It is deliberately not
 # linked into the desktop browser or production engine adapter.
 add_library(openbrowser_experimental_renderer
-    src/experimental_renderer/renderer.cpp
+    src/experimental_renderer/html_parser.cpp
+    src/experimental_renderer/css.cpp
+    src/experimental_renderer/layout.cpp
+    src/experimental_renderer/paint.cpp
+    src/experimental_renderer/image_codec.cpp
 )
 add_library(Openbrowser::ExperimentalRenderer ALIAS openbrowser_experimental_renderer)
 target_compile_features(openbrowser_experimental_renderer PUBLIC cxx_std_20)
 target_include_directories(openbrowser_experimental_renderer PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 
+# Optional system libraries add shaped text and local image decoding. The
+# renderer and its deterministic bitmap fallback build without these packages.
+option(OPENBROWSER_RENDERER_SYSTEM_CODECS "Use available system image and font libraries" ON)
+if(OPENBROWSER_RENDERER_SYSTEM_CODECS)
+    find_package(PNG QUIET)
+    if(PNG_FOUND)
+        target_link_libraries(openbrowser_experimental_renderer PRIVATE PNG::PNG)
+        target_compile_definitions(openbrowser_experimental_renderer PRIVATE OPENBROWSER_RENDERER_HAS_PNG)
+    endif()
+    find_package(JPEG QUIET)
+    if(JPEG_FOUND)
+        target_link_libraries(openbrowser_experimental_renderer PRIVATE JPEG::JPEG)
+        target_compile_definitions(openbrowser_experimental_renderer PRIVATE OPENBROWSER_RENDERER_HAS_JPEG)
+    endif()
+    find_package(Freetype QUIET)
+    find_package(harfbuzz CONFIG QUIET)
+    if(TARGET harfbuzz::harfbuzz)
+        set(_openbrowser_harfbuzz harfbuzz::harfbuzz)
+    elseif(TARGET harfbuzz)
+        set(_openbrowser_harfbuzz harfbuzz)
+    else()
+        find_package(PkgConfig QUIET)
+        if(PkgConfig_FOUND)
+            pkg_check_modules(OPENBROWSER_HARFBUZZ QUIET IMPORTED_TARGET harfbuzz)
+            if(TARGET PkgConfig::OPENBROWSER_HARFBUZZ)
+                set(_openbrowser_harfbuzz PkgConfig::OPENBROWSER_HARFBUZZ)
+            endif()
+        endif()
+    endif()
+    if(Freetype_FOUND AND _openbrowser_harfbuzz)
+        target_link_libraries(openbrowser_experimental_renderer PRIVATE Freetype::Freetype ${_openbrowser_harfbuzz})
+        target_compile_definitions(openbrowser_experimental_renderer PRIVATE OPENBROWSER_RENDERER_HAS_SHAPING)
+    endif()
+endif()
+
 add_executable(openbrowser_render_demo src/experimental_renderer/main.cpp)
 target_link_libraries(openbrowser_render_demo PRIVATE Openbrowser::ExperimentalRenderer)
+if(WIN32)
+    add_executable(openbrowser_render_window WIN32 src/experimental_renderer/window_demo.cpp)
+    target_link_libraries(openbrowser_render_window PRIVATE Openbrowser::ExperimentalRenderer comdlg32 shell32)
+    target_compile_definitions(openbrowser_render_window PRIVATE UNICODE _UNICODE)
+    if(MINGW)
+        target_link_options(openbrowser_render_window PRIVATE -municode)
+    endif()
+endif()
 
 if(MSVC)
     target_compile_options(openbrowser_core PRIVATE /W4 /permissive-)
@@ -95,6 +151,14 @@ if(OPENBROWSER_BUILD_TESTS)
     target_compile_definitions(openbrowser_experimental_renderer_tests PRIVATE
         OPENBROWSER_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME openbrowser.experimental_renderer COMMAND openbrowser_experimental_renderer_tests)
+    add_executable(openbrowser_rendering_v2_tests tests/rendering_v2_tests.cpp)
+    target_link_libraries(openbrowser_rendering_v2_tests PRIVATE Openbrowser::ExperimentalRenderer)
+    target_compile_definitions(openbrowser_rendering_v2_tests PRIVATE
+        OPENBROWSER_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME openbrowser.rendering_v2 COMMAND openbrowser_rendering_v2_tests)
+    add_executable(openbrowser_experimental_parser_css_tests tests/experimental_parser_css_tests.cpp)
+    target_link_libraries(openbrowser_experimental_parser_css_tests PRIVATE Openbrowser::ExperimentalRenderer)
+    add_test(NAME openbrowser.experimental_parser_css COMMAND openbrowser_experimental_parser_css_tests)
 
     add_executable(openbrowser_core_tests tests/core_tests.cpp)
     target_link_libraries(openbrowser_core_tests PRIVATE Openbrowser::Core)
@@ -436,9 +500,25 @@ if(OPENBROWSER_BUILD_TESTS)
     add_test(NAME openbrowser.native_chrome_localization COMMAND openbrowser_native_chrome_localization_tests)
     add_test(NAME openbrowser.auxiliary_localization COMMAND openbrowser_auxiliary_localization_tests)
 
+    if(WIN32 OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        add_executable(openbrowser_performance_events_tests
+            tests/performance_events_tests.cpp
+            apps/desktop/performance_events.cpp)
+        target_compile_features(openbrowser_performance_events_tests PRIVATE cxx_std_20)
+        add_test(NAME openbrowser.performance_events COMMAND openbrowser_performance_events_tests)
+        add_test(NAME openbrowser.performance_events_disabled
+            COMMAND openbrowser_performance_events_tests --disabled)
+    endif()
+
     # M8 compatibility harness protocol and local-fixture integration test.
     find_package(Python3 COMPONENTS Interpreter QUIET)
     if(Python3_Interpreter_FOUND)
+        add_test(NAME openbrowser.local_renderer_ipc
+            COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/local_renderer_ipc_tests.py")
+        add_test(
+            NAME openbrowser.performance_harness
+            COMMAND ${Python3_EXECUTABLE}
+                    "${CMAKE_CURRENT_SOURCE_DIR}/tests/performance_harness_tests.py")
         add_test(
             NAME openbrowser.new_tab_localization_template
             COMMAND ${Python3_EXECUTABLE}
@@ -459,6 +539,10 @@ if(OPENBROWSER_BUILD_TESTS)
             openbrowser.compatibility_harness
             PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
     endif()
+    add_executable(openbrowser_restore_scheduler_tests tests/restore_scheduler_tests.cpp)
+    target_link_libraries(openbrowser_restore_scheduler_tests PRIVATE Openbrowser::Core)
+    target_include_directories(openbrowser_restore_scheduler_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tests")
+    add_test(NAME openbrowser.restore_scheduler COMMAND openbrowser_restore_scheduler_tests)
 endif()
 
 
@@ -472,4 +556,8 @@ if(OPENBROWSER_BUILD_DESKTOP)
     else()
         message(STATUS "CEF bootstrap validated; apps/desktop target has not been added yet")
     endif()
+endif()
+
+if(OPENBROWSER_BUILD_JS_EXPERIMENT)
+    include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/OpenbrowserQuickJS.cmake")
 endif()

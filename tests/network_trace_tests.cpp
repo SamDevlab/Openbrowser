@@ -340,7 +340,26 @@ void TestAdvancedNetworkLabQueryAndDetails() {
 
 }  // namespace
 
+void TestSanitizedDiagnosticExport() {
+    using namespace openbrowser::devtools::network;
+    NetworkRequestSummary request;
+    request.request_id = "private-id";
+    request.url = "https://user:password@example.com/private?unknown=secret#fragment";
+    request.method = "private-method";
+    request.error = "private-error";
+    request.body_preview = "private-body";
+    request.request_headers.push_back({"Authorization", "private-header"});
+    request.status = 999;
+    const auto output = NetworkTraceBuffer::ExportSanitizedDiagnostics({request});
+    Require(output.find("private") == std::string::npos &&
+            output.find("example.com") == std::string::npos &&
+            output.find("secret") == std::string::npos, "diagnostics omit free-form data");
+    Require(output.find("OTHER") != std::string::npos &&
+            output.find("\"status\":null") != std::string::npos, "diagnostics validate fields");
+}
+
 int main() {
+    TestSanitizedDiagnosticExport();
     TestSensitiveHeadersAreRedactedByDefault();
     TestExplicitRawHeaderPolicyIsPossible();
     TestBufferOwnsMonotonicSequence();

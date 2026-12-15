@@ -137,14 +137,22 @@ std::vector<HistoryEntry> HistoryManager::Search(
 }
 
 std::vector<HistoryEntry> HistoryManager::ListHistory(const std::size_t limit) const {
-    auto sorted = entries_;
-    std::sort(sorted.begin(), sorted.end(), [](const HistoryEntry& a, const HistoryEntry& b) {
-        return a.last_visit_time_ms > b.last_visit_time_ms;
+    if (limit == 0 || entries_.empty()) return {};
+    // Sort pointers so only the requested entries copy their URL and title.
+    std::vector<const HistoryEntry*> ranked;
+    ranked.reserve(entries_.size());
+    for (const auto& entry : entries_) ranked.push_back(&entry);
+    const auto count = std::min(limit, ranked.size());
+    std::partial_sort(ranked.begin(), ranked.begin() + static_cast<std::ptrdiff_t>(count), ranked.end(),
+        [](const HistoryEntry* a, const HistoryEntry* b) {
+            if (a->last_visit_time_ms != b->last_visit_time_ms)
+                return a->last_visit_time_ms > b->last_visit_time_ms;
+            return a < b;
     });
-    if (sorted.size() > limit) {
-        sorted.resize(limit);
-    }
-    return sorted;
+    std::vector<HistoryEntry> result;
+    result.reserve(count);
+    for (std::size_t i = 0; i < count; ++i) result.push_back(*ranked[i]);
+    return result;
 }
 
 void HistoryManager::ClearHistory() noexcept {
