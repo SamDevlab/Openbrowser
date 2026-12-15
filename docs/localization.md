@@ -1,49 +1,82 @@
-# Localization and language policy
+# Localization
 
-This document defines Openbrowser's language policy and records the current localization status. It is the reference for contributors adding user-facing text, documentation or translations.
+English is the canonical engineering language. English (en-US) and Brazilian
+Portuguese (pt-BR) are first-class product and documentation languages.
+Translated guides should track the English source and identify material changes
+that still need translation. Product names remain unchanged across languages.
 
-## Language policy
+Openbrowser core provides a small, engine-independent localization layer in
+`core/localization/localization.h`. It has no CEF, Chromium, UI-framework or
+network dependencies. The first catalogs are en-US and pt-BR; this is a core
+foundation and does not mean the desktop interface is fully localized.
 
-- **English is the canonical engineering language.** Source code, identifiers, code comments, commit messages, issues, pull requests, ADRs and technical documentation are written in English. When a translated document and its English source disagree, the English source is authoritative.
-- **English (en-US) and Brazilian Portuguese (pt-BR) are first-class product languages.** Both are release targets for the user-facing interface and for user and contributor documentation.
-- **Other languages are welcome** once the localization infrastructure described below exists, but they are not release-gating.
+## Locale selection
 
-## Current status
+Locale selection is explicit and deterministic. `DetectLocale` checks the
+ordered preferred-language tags supplied by the caller, then the supplied
+system locale, then falls back to en-US. The API does not read environment
+variables or platform settings itself. Tags are case-insensitive, surrounding
+ASCII whitespace is ignored, and `_` is accepted as a separator. `pt` and
+`pt-BR` select pt-BR; `en` and English regional tags select the en-US catalog.
+Unsupported tags resolve to en-US.
 
-| Surface | en-US | pt-BR |
-| --- | --- | --- |
-| Native browser chrome (`apps/desktop/*.cpp`) | Complete (hard-coded strings) | Not available |
-| Internal pages (`openbrowser://` pages in `apps/desktop/internal_pages.cpp`) | Complete (hard-coded HTML, `lang="en"`) | Not available |
-| Accessibility names and tooltips | Complete (hard-coded strings) | Not available |
-| README | [`README.md`](../README.md) | [`README.pt-BR.md`](../README.pt-BR.md) |
-| Contributor guide | [`CONTRIBUTING.md`](../CONTRIBUTING.md) | [`CONTRIBUTING.pt-BR.md`](../CONTRIBUTING.pt-BR.md) |
-| Security policy | [`SECURITY.md`](../SECURITY.md) | [Summary](../SECURITY.pt-BR.md); reports may be written in Portuguese |
-| Technical documentation (`docs/`) | Canonical | Selected [build](building.pt-BR.md), [architecture](architecture.pt-BR.md) and [roadmap](roadmap.pt-BR.md) guides |
+## Catalog use
 
-Openbrowser does **not** yet have a localization layer. Every user-facing string in the native UI and internal pages is an English literal at its call site, so there are no translation keys to keep in sync, and no runtime locale selection or fallback exists. The pt-BR user interface is therefore **not implemented**, and no release may claim pt-BR UI support until the work below has shipped and been verified.
+Use `Translate(locale, key, arguments)` with stable string keys. Arguments use
+named `{name}` placeholders, so translated sentences can reorder values. A
+missing localized key falls back to English. An unknown key is returned as-is,
+and a missing interpolation value leaves its placeholder visible for diagnosis.
 
-## Target architecture
+Plural messages use explicit catalog keys ending in `.one` and `.other`. Call
+`TranslatePlural` with the base key; exactly one selects `.one`, while zero and
+all other counts select `.other`. The function adds a decimal `count` argument
+for `{count}` interpolation. This makes plural text a translated catalog value
+instead of an English suffix rule.
 
-The localization layer must respect the existing dependency rule: the engine-independent core must not depend on CEF, Chromium or platform UI types.
+## Catalog checks
 
-1. **Message catalog in the core.** A small engine-independent module (for example `src/core/i18n/`) owns stable message keys, an `en-US` catalog and a `pt-BR` catalog. Keys are descriptive and namespaced (`tabs.close_active.tooltip`), never the English text itself.
-2. **Deterministic locale resolution.** The browser resolves an explicit user preference first, then the operating-system UI language, then `en-US`. Resolution follows the chain `pt-BR → pt → en-US`. A missing key always falls back to the `en-US` message, never to an empty string or to the key.
-3. **Placeholders, not concatenation.** Messages with dynamic values use named placeholders (`"Close active tab {title}"`) so that translators can reorder them. Plural-sensitive messages use explicit plural forms.
-4. **Catalog parity is a CI invariant.** A Core CI test fails when a key exists in one first-class catalog but not the other, when placeholder sets differ between translations of the same key, or when a catalog contains duplicate keys.
-5. **Native chrome and internal pages share one catalog.** Internal pages receive localized strings from the browser process. They set `<html lang>` to the resolved locale and never fetch translations from the network.
-6. **Accessibility text is localized too.** Accessible names, tooltips and announcements are user-facing text and follow the same rules.
-7. **No network dependency.** Catalogs ship with the browser. Localization must not add browser-owned egress.
+`ValidateCatalogs` reports duplicate English or translated keys, missing or
+extra translated keys, malformed placeholders, and mismatched placeholder
+names. Run it in catalog tests when adding or changing locale data. The built-in
+catalog parity is covered by `openbrowser.localization`.
 
-## Contributor rules
+Other native UI surfaces can adopt this API incrementally in follow-up work.
+The browser-owned New Tab page now uses en-US and pt-BR catalog messages for
+its visible copy and accessible labels. Its HTML language tag follows the
+locale carried by `NewTabAppearance`. Wallpaper names and external service
+names remain product names. The page stays local and does not fetch translations.
 
-- Do not add new hard-coded user-facing strings once the catalog exists. Add a key to **both** first-class catalogs in the same pull request. If you cannot write the pt-BR text, mark the pull request as needing a pt-BR translation so a reviewer can supply it before merge.
-- Use Brazilian Portuguese conventions (for example *aba*, *baixar*, *configurações*, *favoritos*) and keep terminology consistent with the existing pt-BR catalog.
-- Keep product names untranslated: *Openbrowser*, *Aura*, *Network Lab*, *Focus Queue*.
-- Translated documentation must state which English revision it tracks and must be updated, or explicitly marked as outdated, when the English source changes materially.
+## Desktop language preference
 
-## Verification checklist for the pt-BR UI milestone
+Settings offers System default, English (US), and Português (Brasil). The
+selection is saved in `settings.json` as `system`, `en-US`, or `pt-BR` and is
+included in the existing settings serialization. Missing or unrecognized values
+use System default. Only these values are retained, and the operating system's
+language list is never stored in settings.
 
-- Catalog parity test passes in Core CI on Linux, Windows and macOS.
-- Locale resolution and fallback tests cover `en-US`, `pt-BR`, `pt`, an unsupported locale and a missing key.
-- A packaged Windows build launched with the pt-BR preference shows no English strings in browser chrome, panels, internal pages, tooltips or accessible names, except product names.
-- Layout review confirms that longer pt-BR strings do not clip in the tab strip, toolbar, sidebar, panels or dialogs.
+System default checks supported UI languages in preference order. Windows uses
+the user UI language list and the default UI language as a fallback. Linux uses
+`LANGUAGE` and then the first available value of `LC_ALL`, `LC_MESSAGES`, or
+`LANG`, ignoring encoding and modifier suffixes. Unsupported languages fall back
+to en-US when no supported language is available. Explicit selections override
+the system language. The preference is applied at startup and when changed in
+Settings. Reload an already-open New Tab page to see the new language.
+
+The preference localizes New Tab, Settings, toolbar and tab navigation, and
+the Downloads, Library and Network Lab panels. This includes the translated
+labels, tooltips and accessible names implemented for those surfaces.
+Other browser surfaces and manual accessibility qualification remain in progress.
+System language changes made while
+the browser is running take effect when settings are next applied or the browser
+restarts.
+
+Settings messages live in `settings_en_us.inc` and `settings_pt_br.inc`, which
+are included in the built-in catalogs and checked by the same parity test.
+Use the named `{value}` placeholder for labels whose selected value changes.
+The toolbar and utility panels use corresponding `chrome_*` and `panel_*`
+catalog files. User data and raw diagnostic values are preserved as supplied.
+
+The core's `format.h` formats numbers, binary byte sizes and calendar dates
+using the selected locale without changing the process locale. Dates are
+validated as Gregorian dates; callers choose the time zone before formatting.
+Network Lab uses the byte size formatter for displayed transfer sizes.

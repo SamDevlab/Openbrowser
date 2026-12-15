@@ -16,7 +16,7 @@ Ele usa o Chromium por meio de um adaptador do Chromium Embedded Framework (CEF)
 
 > **Aviso sobre a atualização do motor.** O motor fixado (CEF 152 / Chromium 152.0.7977.83) está atrás das versões estáveis atuais do CEF e do Chrome e não inclui as correções de segurança do Chromium publicadas depois dessa versão. Até que a atualização do motor seja concluída, considere todas as builds do Openbrowser, incluindo a v0.3.0, inadequadas para navegar em sites não confiáveis enquanto você estiver conectado a contas sensíveis. Consulte [`docs/engine-security-monitor.md`](docs/engine-security-monitor.md) (em inglês).
 
-> **Idioma da interface.** No momento, a interface do navegador está disponível apenas em inglês. O português do Brasil é um idioma de produto de primeira classe planejado; consulte [`docs/localization.md`](docs/localization.md) (em inglês).
+> **Idioma da interface.** Inglês e português do Brasil são idiomas de primeira classe. A localização cobre várias superfícies do navegador e a verificação visual e de acessibilidade continua em andamento. Consulte [`docs/localization.md`](docs/localization.md) (em inglês).
 
 ## Download
 
@@ -237,7 +237,7 @@ O Openbrowser ainda é experimental. As limitações atuais incluem:
 - a sincronização hospedada entre vários dispositivos não foi implementada;
 - transferências BitTorrent / `magnet:` não foram implementadas;
 - os artefatos para Windows têm a integridade verificada por SHA-256, mas ainda não são documentados como binários de versão assinados com Authenticode;
-- a interface está disponível apenas em inglês; o português do Brasil (pt-BR) é um idioma de interface de primeira classe planejado (consulte [`docs/localization.md`](docs/localization.md));
+- a localização em inglês e português do Brasil (pt-BR) cobre várias superfícies, com verificação visual e de acessibilidade ainda em andamento (consulte [`docs/localization.md`](docs/localization.md));
 - a versão fixada do CEF/Chromium está atrás da versão estável atual do motor (consulte o aviso sobre a atualização do motor acima).
 
 ## Estrutura do projeto

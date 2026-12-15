@@ -26,10 +26,14 @@ set(OPENBROWSER_DESKTOP_COMMON_SOURCES
     library_panel.h
     settings_panel.cpp
     settings_panel.h
+    system_ui_language.cpp
+    system_ui_language.h
     tab_strip.cpp
     tab_strip.h
     network_lab_panel.cpp
     network_lab_panel.h
+    performance_events.cpp
+    performance_events.h
     bookmarks_bar.cpp
     bookmarks_bar.h
     command_palette_overlay.cpp

@@ -2,6 +2,8 @@
 
 #include "aura_sidebar.h"
 #include "cef_browser_engine.h"
+#include "panel_localization.h"
+#include "system_ui_language.h"
 #include "core/navigation/internal_urls.h"
 
 #include "include/views/cef_box_layout.h"
@@ -9,6 +11,7 @@
 #include "include/views/cef_textfield.h"
 #include "include/wrapper/cef_helpers.h"
 
+#include <array>
 #include <cctype>
 #include <initializer_list>
 #include <string>
@@ -37,7 +40,21 @@ CefRefPtr<CefPanel> CreateRow() {
     return row;
 }
 
-std::string DisplayValue(std::string value) {
+using core::localization::Locale;
+using core::localization::Translate;
+
+Locale SettingsLocale(const core::BrowserSettings& settings) {
+    return core::localization::ResolveLanguagePreference(settings.language_preference, SystemUiLocale());
+}
+
+std::string DisplayValue(const Locale locale, std::string value) {
+    constexpr std::array<std::string_view, 14> known{
+        "dark", "light", "system", "violet", "blue", "rose", "green",
+        "compact", "expanded", "hidden", "aura", "midnight", "soft", "on"};
+    for (const auto item : known) {
+        if (value == item) return Translate(locale, "settings.value." + value);
+    }
+    if (value == "off") return Translate(locale, "settings.value.off");
     if (!value.empty()) {
         value.front() = static_cast<char>(std::toupper(static_cast<unsigned char>(value.front())));
     }
@@ -62,7 +79,21 @@ std::string CycleValue(
     return std::string(*values.begin());
 }
 
+std::string LanguageLabel(const Locale locale, const std::string& preference) {
+    if (preference == "en-US") return "English (US)";
+    if (preference == "pt-BR") return "Portugu\xc3\xaas (Brasil)";
+    return Translate(locale, "settings.system_default");
+}
+
+std::string SettingValue(const Locale locale, const std::string_view key, const std::string& value) {
+    const core::localization::Argument argument{"value", value};
+    return Translate(locale, key, std::span(&argument, 1));
+}
+
+}  // namespace
+
 void ApplyAuraPreferences(const core::BrowserSettings& settings) {
+    SetPanelLocale(SettingsLocale(settings));
     ApplyGlobalAuraSidebarState(settings.aura_sidebar_state);
 
     if (auto* engine = CefBrowserEngine::ActiveInstance(); engine != nullptr) {
@@ -72,11 +103,10 @@ void ApplyAuraPreferences(const core::BrowserSettings& settings) {
             .wallpaper = settings.new_tab_wallpaper,
             .show_shortcuts = settings.new_tab_show_shortcuts,
             .show_context = settings.new_tab_show_context,
+            .locale = SettingsLocale(settings),
         });
     }
 }
-
-}  // namespace
 
 class SettingsPanel::ActionDelegate final : public CefButtonDelegate {
 public:
@@ -119,11 +149,15 @@ SettingsPanel::SettingsPanel(
         label->SetEnabled(false);
         return label;
     };
+    const auto bind_text = [this](CefRefPtr<CefLabelButton> label, const char* key) {
+        static_labels_.emplace_back(label, key);
+        return label;
+    };
 
     CefRefPtr<CefPanel> header = CreateRow();
     CefRefPtr<CefBoxLayout> header_layout = header->GetLayout()->AsBoxLayout();
-    CefRefPtr<CefLabelButton> title = make_passive("Settings - Personalization");
-    CefRefPtr<CefLabelButton> close = make_button(Action::Close, "Close");
+    CefRefPtr<CefLabelButton> title = bind_text(make_passive(""), "settings.personalization");
+    CefRefPtr<CefLabelButton> close = bind_text(make_button(Action::Close, ""), "action.close");
     header->AddChildView(title);
     if (header_layout) {
         header_layout->SetFlexForView(title, 1);
@@ -135,7 +169,7 @@ SettingsPanel::SettingsPanel(
     panel_->AddChildView(header);
     layout_->SetFlexForView(header, 0);
 
-    CefRefPtr<CefLabelButton> appearance_label = make_passive("Appearance");
+    CefRefPtr<CefLabelButton> appearance_label = bind_text(make_passive(""), "settings.appearance");
     panel_->AddChildView(appearance_label);
     layout_->SetFlexForView(appearance_label, 0);
 
@@ -171,7 +205,11 @@ SettingsPanel::SettingsPanel(
     panel_->AddChildView(new_tab_row);
     layout_->SetFlexForView(new_tab_row, 0);
 
-    CefRefPtr<CefLabelButton> browser_label = make_passive("Browser behavior");
+    language_button_ = make_button(Action::CycleLanguage, "Language: System default");
+    panel_->AddChildView(language_button_);
+    layout_->SetFlexForView(language_button_, 0);
+
+    CefRefPtr<CefLabelButton> browser_label = bind_text(make_passive(""), "settings.behavior");
     panel_->AddChildView(browser_label);
     layout_->SetFlexForView(browser_label, 0);
 
@@ -182,8 +220,7 @@ SettingsPanel::SettingsPanel(
     CefRefPtr<CefPanel> home_row = CreateRow();
     CefRefPtr<CefBoxLayout> home_layout = home_row->GetLayout()->AsBoxLayout();
     home_page_field_ = CefTextfield::CreateTextfield(nullptr);
-    home_page_field_->SetPlaceholderText("Startup home page URL");
-    CefRefPtr<CefLabelButton> save_home = make_button(Action::SaveHomePage, "Save home");
+    CefRefPtr<CefLabelButton> save_home = bind_text(make_button(Action::SaveHomePage, ""), "settings.save_home");
     home_row->AddChildView(home_page_field_);
     if (home_layout) {
         home_layout->SetFlexForView(home_page_field_, 1);
@@ -198,7 +235,6 @@ SettingsPanel::SettingsPanel(
     CefRefPtr<CefPanel> search_name_row = CreateRow();
     CefRefPtr<CefBoxLayout> search_name_layout = search_name_row->GetLayout()->AsBoxLayout();
     search_provider_field_ = CefTextfield::CreateTextfield(nullptr);
-    search_provider_field_->SetPlaceholderText("Search provider name");
     search_name_row->AddChildView(search_provider_field_);
     if (search_name_layout) {
         search_name_layout->SetFlexForView(search_provider_field_, 1);
@@ -209,8 +245,7 @@ SettingsPanel::SettingsPanel(
     CefRefPtr<CefPanel> search_url_row = CreateRow();
     CefRefPtr<CefBoxLayout> search_url_layout = search_url_row->GetLayout()->AsBoxLayout();
     search_url_field_ = CefTextfield::CreateTextfield(nullptr);
-    search_url_field_->SetPlaceholderText("Search URL template, e.g. https://duckduckgo.com/?q=%s");
-    CefRefPtr<CefLabelButton> save_search = make_button(Action::SaveSearchProvider, "Save search");
+    CefRefPtr<CefLabelButton> save_search = bind_text(make_button(Action::SaveSearchProvider, ""), "settings.save_search");
     search_url_row->AddChildView(search_url_field_);
     if (search_url_layout) {
         search_url_layout->SetFlexForView(search_url_field_, 1);
@@ -225,8 +260,7 @@ SettingsPanel::SettingsPanel(
     CefRefPtr<CefPanel> downloads_row = CreateRow();
     CefRefPtr<CefBoxLayout> downloads_layout = downloads_row->GetLayout()->AsBoxLayout();
     downloads_directory_field_ = CefTextfield::CreateTextfield(nullptr);
-    downloads_directory_field_->SetPlaceholderText("Downloads directory (empty = Openbrowser default)");
-    CefRefPtr<CefLabelButton> save_downloads = make_button(Action::SaveDownloadsDirectory, "Save downloads");
+    CefRefPtr<CefLabelButton> save_downloads = bind_text(make_button(Action::SaveDownloadsDirectory, ""), "settings.save_downloads");
     downloads_row->AddChildView(downloads_directory_field_);
     if (downloads_layout) {
         downloads_layout->SetFlexForView(downloads_directory_field_, 1);
@@ -240,8 +274,8 @@ SettingsPanel::SettingsPanel(
 
     CefRefPtr<CefPanel> footer = CreateRow();
     CefRefPtr<CefBoxLayout> footer_layout = footer->GetLayout()->AsBoxLayout();
-    status_label_ = make_passive("Settings are stored locally");
-    CefRefPtr<CefLabelButton> reset = make_button(Action::ResetDefaults, "Reset defaults");
+    status_label_ = make_passive("");
+    CefRefPtr<CefLabelButton> reset = bind_text(make_button(Action::ResetDefaults, ""), "settings.reset");
     footer->AddChildView(status_label_);
     if (footer_layout) {
         footer_layout->SetFlexForView(status_label_, 1);
@@ -254,7 +288,7 @@ SettingsPanel::SettingsPanel(
     layout_->SetFlexForView(footer, 0);
 
     RefreshFromSettings();
-    ApplyAuraPreferences(settings_manager_.Settings());
+    SetStatus("settings.stored");
     panel_->SetVisible(false);
 }
 
@@ -300,32 +334,41 @@ void SettingsPanel::ToggleVisibility() {
 void SettingsPanel::RefreshFromSettings() {
     CEF_REQUIRE_UI_THREAD();
     const auto& settings = settings_manager_.Settings();
+    const auto locale = SettingsLocale(settings);
+    for (const auto& [label, key] : static_labels_) {
+        label->SetText(Translate(locale, key));
+    }
+    if (home_page_field_) home_page_field_->SetPlaceholderText(Translate(locale, "settings.home_placeholder"));
+    if (search_provider_field_) search_provider_field_->SetPlaceholderText(Translate(locale, "settings.search_name_placeholder"));
+    if (search_url_field_) search_url_field_->SetPlaceholderText(Translate(locale, "settings.search_url_placeholder"));
+    if (downloads_directory_field_) downloads_directory_field_->SetPlaceholderText(Translate(locale, "settings.downloads_placeholder"));
 
     if (theme_button_) {
-        theme_button_->SetText("Theme: " + DisplayValue(settings.appearance_theme));
+        theme_button_->SetText(SettingValue(locale, "settings.theme", DisplayValue(locale, settings.appearance_theme)));
     }
     if (accent_button_) {
-        accent_button_->SetText("Accent: " + DisplayValue(settings.appearance_accent));
+        accent_button_->SetText(SettingValue(locale, "settings.accent", DisplayValue(locale, settings.appearance_accent)));
     }
     if (sidebar_state_button_) {
-        sidebar_state_button_->SetText("Sidebar default: " + DisplayValue(settings.aura_sidebar_state));
+        sidebar_state_button_->SetText(SettingValue(locale, "settings.sidebar", DisplayValue(locale, settings.aura_sidebar_state)));
     }
     if (wallpaper_button_) {
-        wallpaper_button_->SetText("Wallpaper: " + DisplayValue(settings.new_tab_wallpaper));
+        wallpaper_button_->SetText(SettingValue(locale, "settings.wallpaper", DisplayValue(locale, settings.new_tab_wallpaper)));
+    }
+    if (language_button_) {
+        language_button_->SetText(SettingValue(locale, "settings.language_value", LanguageLabel(locale, settings.language_preference)));
     }
     if (shortcuts_button_) {
-        shortcuts_button_->SetText(
-            settings.new_tab_show_shortcuts ? "Quick access: On" : "Quick access: Off");
+        shortcuts_button_->SetText(SettingValue(locale, "settings.shortcuts",
+            Translate(locale, settings.new_tab_show_shortcuts ? "settings.value.on" : "settings.value.off")));
     }
     if (context_button_) {
-        context_button_->SetText(
-            settings.new_tab_show_context ? "Browser hints: On" : "Browser hints: Off");
+        context_button_->SetText(SettingValue(locale, "settings.hints",
+            Translate(locale, settings.new_tab_show_context ? "settings.value.on" : "settings.value.off")));
     }
     if (restore_session_button_) {
-        restore_session_button_->SetText(
-            settings.restore_session_on_startup
-                ? "Restore previous session: On"
-                : "Restore previous session: Off");
+        restore_session_button_->SetText(SettingValue(locale, "settings.restore",
+            Translate(locale, settings.restore_session_on_startup ? "settings.value.on" : "settings.value.off")));
     }
     if (home_page_field_) {
         home_page_field_->SetText(settings.home_page_url);
@@ -349,7 +392,7 @@ void SettingsPanel::HandleAction(const Action action) {
             auto updated = settings_manager_.Settings();
             updated.appearance_theme = CycleValue(updated.appearance_theme, {"dark", "light", "system"});
             settings_manager_.UpdateSettings(std::move(updated));
-            NotifySettingsChanged("Theme saved - reload New Tab to refresh existing pages");
+            NotifySettingsChanged("settings.theme_saved");
             return;
         }
         case Action::CycleAccent: {
@@ -357,7 +400,7 @@ void SettingsPanel::HandleAction(const Action action) {
             updated.appearance_accent = CycleValue(
                 updated.appearance_accent, {"violet", "blue", "rose", "green"});
             settings_manager_.UpdateSettings(std::move(updated));
-            NotifySettingsChanged("Accent saved - reload New Tab to refresh existing pages");
+            NotifySettingsChanged("settings.accent_saved");
             return;
         }
         case Action::CycleSidebarState: {
@@ -365,7 +408,7 @@ void SettingsPanel::HandleAction(const Action action) {
             updated.aura_sidebar_state = CycleValue(
                 updated.aura_sidebar_state, {"compact", "expanded", "hidden"});
             settings_manager_.UpdateSettings(std::move(updated));
-            NotifySettingsChanged("Sidebar default saved and applied");
+            NotifySettingsChanged("settings.sidebar_saved");
             return;
         }
         case Action::CycleWallpaper: {
@@ -373,27 +416,35 @@ void SettingsPanel::HandleAction(const Action action) {
             updated.new_tab_wallpaper = CycleValue(
                 updated.new_tab_wallpaper, {"aura", "midnight", "soft"});
             settings_manager_.UpdateSettings(std::move(updated));
-            NotifySettingsChanged("Wallpaper saved - reload New Tab to refresh existing pages");
+            NotifySettingsChanged("settings.wallpaper_saved");
+            return;
+        }
+        case Action::CycleLanguage: {
+            auto updated = settings_manager_.Settings();
+            updated.language_preference = CycleValue(
+                updated.language_preference, {"system", "en-US", "pt-BR"});
+            settings_manager_.UpdateSettings(std::move(updated));
+            NotifySettingsChanged("settings.language_saved");
             return;
         }
         case Action::ToggleNewTabShortcuts: {
             auto updated = settings_manager_.Settings();
             updated.new_tab_show_shortcuts = !updated.new_tab_show_shortcuts;
             settings_manager_.UpdateSettings(std::move(updated));
-            NotifySettingsChanged("Quick access default saved");
+            NotifySettingsChanged("settings.shortcuts_saved");
             return;
         }
         case Action::ToggleNewTabContext: {
             auto updated = settings_manager_.Settings();
             updated.new_tab_show_context = !updated.new_tab_show_context;
             settings_manager_.UpdateSettings(std::move(updated));
-            NotifySettingsChanged("Browser hints default saved");
+            NotifySettingsChanged("settings.hints_saved");
             return;
         }
         case Action::ToggleRestoreSession:
             settings_manager_.SetRestoreSessionOnStartup(
                 !settings_manager_.Settings().restore_session_on_startup);
-            NotifySettingsChanged("Startup preference saved locally");
+            NotifySettingsChanged("settings.startup_saved");
             return;
 
         case Action::SaveHomePage: {
@@ -402,7 +453,7 @@ void SettingsPanel::HandleAction(const Action action) {
                 value = std::string(core::navigation::kNewTabUrl);
             }
             settings_manager_.SetHomePageUrl(std::move(value));
-            NotifySettingsChanged("Home page saved locally");
+            NotifySettingsChanged("settings.home_saved");
             return;
         }
 
@@ -410,14 +461,14 @@ void SettingsPanel::HandleAction(const Action action) {
             std::string name = search_provider_field_ ? search_provider_field_->GetText().ToString() : std::string{};
             std::string url = search_url_field_ ? search_url_field_->GetText().ToString() : std::string{};
             if (url.empty()) {
-                SetStatus("Search URL cannot be empty");
+                SetStatus("settings.search_empty");
                 return;
             }
             if (name.empty()) {
                 name = "Custom";
             }
             settings_manager_.SetSearchProvider(std::move(name), std::move(url));
-            NotifySettingsChanged("Search provider saved locally");
+            NotifySettingsChanged("settings.search_saved");
             return;
         }
 
@@ -426,13 +477,13 @@ void SettingsPanel::HandleAction(const Action action) {
                 ? downloads_directory_field_->GetText().ToString()
                 : std::string{};
             settings_manager_.SetDownloadsDirectory(std::move(value));
-            NotifySettingsChanged("Downloads directory saved locally");
+            NotifySettingsChanged("settings.downloads_saved");
             return;
         }
 
         case Action::ResetDefaults:
             settings_manager_.UpdateSettings(core::BrowserSettings{});
-            NotifySettingsChanged("Default settings restored");
+            NotifySettingsChanged("settings.reset_done");
             return;
 
         case Action::Close:
@@ -455,7 +506,7 @@ void SettingsPanel::NotifySettingsChanged(const char* status_text) {
 
 void SettingsPanel::SetStatus(const char* text) {
     if (status_label_) {
-        status_label_->SetText(text ? text : "");
+        status_label_->SetText(text ? Translate(SettingsLocale(settings_manager_.Settings()), text) : "");
     }
 }
 
