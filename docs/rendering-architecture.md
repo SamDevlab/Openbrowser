@@ -8,6 +8,8 @@ The adapter under `apps/desktop/` hosts CEF browser views and translates callbac
 
 ## Experimental renderer
 
-The local prototype under `src/experimental_renderer/` parses HTML, computes a limited CSS subset, lays out blocks and emits a display list for a deterministic PPM rasterizer. Its supported subset and component review are described in [the renderer guide](experimental-renderer.md). It does not execute page scripts or load remote resources.
+The local prototype under `src/experimental_renderer/` separates HTML parsing, CSS computation, layout and painting. Its bounded layout supports blocks, inline text and a flex row. Local images and supplied fonts are optional. See the [parser and CSS guide](experimental-parser-css.md) and [rendering guide](experimental-rendering-v2.md) for limits and build instructions.
 
-Build the isolated demo and tests using the commands in that guide. When extending the renderer, add a local fixture and check geometry or pixels. Keep renderer experiments separate from the production CEF adapter until their contracts and security boundaries have been qualified.
+The [optional JavaScript experiment](experimental-runtime.md) runs explicitly supplied local scripts with a restricted DOM and bounded execution. It has no network or filesystem bindings. The renderer never loads remote resources.
+
+Build the isolated demos and tests using the linked guides. When extending the renderer, add a local fixture and check geometry or pixels. Keep renderer experiments separate from the production CEF adapter until their contracts and security boundaries have been qualified.

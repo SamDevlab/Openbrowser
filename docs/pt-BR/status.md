@@ -6,9 +6,9 @@ O Openbrowser está em pré-alfa e ainda não é um navegador endurecido para us
 | --- | --- |
 | Desktop | Adaptador CEF/Chromium com estado de abas e políticas do Openbrowser |
 | Núcleo | Domínio C++20 e contratos do motor com testes CTest |
-| Renderizador independente | Protótipo de arquivos locais separado do navegador distribuído |
+| Renderizador independente | HTML/CSS limitado, layout, imagens e fontes locais, e experimento opcional de JavaScript local |
 | Compatibilidade | Cenários locais diferenciais e ambiente WPT fixado |
-| Localização | Catálogos en-US e pt-BR com adoção gradual na interface |
+| Localização | Catálogos en-US e pt-BR com adoção gradual. A qualificação visual e com leitor de tela permanece pendente. |
 | Plataformas | Pacote Windows x64 e CI do núcleo em Linux e macOS |
 
 O [roteiro](../../ROADMAP.md) indica direções. Consulte os fluxos de CI e os artefatos de release para evidências de qualificação.

@@ -8,6 +8,8 @@ O adaptador em `apps/desktop/` hospeda as visualizações CEF e traduz callbacks
 
 ## Renderizador experimental
 
-O protótipo em `src/experimental_renderer/` analisa HTML, calcula um subconjunto de CSS, dispõe blocos e produz uma lista de desenho para rasterização determinística em PPM. O [guia do renderizador](../experimental-renderer.md) descreve o subconjunto e a avaliação de componentes. Ele não executa scripts de páginas nem carrega recursos remotos.
+O protótipo em `src/experimental_renderer/` separa análise de HTML, cálculo de CSS, layout e pintura. O layout limitado suporta blocos, texto em linha e uma linha flexível. Imagens e fontes locais são opcionais. Os guias de [parser e CSS](../experimental-parser-css.md) e de [renderização](../experimental-rendering-v2.md) descrevem limites e comandos de compilação.
 
-Compile a demonstração e os testes isolados pelos comandos do guia. Ao ampliar o renderizador, adicione um arquivo local de teste e verifique a geometria ou os pixels. Mantenha os experimentos separados do adaptador CEF até qualificar seus contratos e limites de segurança.
+O [experimento opcional de JavaScript](../experimental-runtime.md) executa scripts locais fornecidos explicitamente com DOM restrito e execução limitada. Ele não oferece acesso à rede ou a arquivos por meio de bindings. O renderizador não carrega recursos remotos.
+
+Compile as demonstrações e os testes isolados pelos guias indicados. Ao ampliar o renderizador, adicione um arquivo local de teste e verifique a geometria ou os pixels. Mantenha os experimentos separados do adaptador CEF até qualificar seus contratos e limites de segurança.
