@@ -37,9 +37,44 @@ jobs:
       - name: Test
         run: ctest --test-dir build --build-config Release --output-on-failure
 
+  experimental-renderer:
+    name: Experimental Renderer / Linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5 / Node 24
+
+      - name: Configure isolated renderer
+        run: >-
+          cmake -S . -B build-renderer
+          -DOPENBROWSER_BUILD_TESTS=ON
+          -DOPENBROWSER_BUILD_DESKTOP=OFF
+          -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build renderer and regression test
+        run: cmake --build build-renderer --config Release --target openbrowser_render_demo openbrowser_experimental_renderer_tests --parallel
+
+      - name: Run renderer regression test
+        run: ctest --test-dir build-renderer --build-config Release --output-on-failure -R '^openbrowser\.experimental_renderer$'
+
+      - name: Produce deterministic local fixture render
+        run: >-
+          build-renderer/openbrowser_render_demo
+          tests/experimental_renderer/fixtures/basic.html
+          build-renderer/openbrowser-renderer-basic.ppm
+
+      - name: Upload rendered output
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: openbrowser-experimental-renderer-ppm
+          path: build-renderer/openbrowser-renderer-basic.ppm
+          if-no-files-found: error
+          retention-days: 14
+
   gate:
     name: CI Gate
-    needs: core
+    needs: [core, experimental-renderer]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -49,10 +84,16 @@ jobs:
         shell: bash
         env:
           CORE_RESULT: ${{ needs.core.result }}
+          RENDERER_RESULT: ${{ needs.experimental-renderer.result }}
         run: |
           set -euo pipefail
           if [[ "$CORE_RESULT" != "success" ]]; then
             echo "Core CI matrix did not succeed: $CORE_RESULT" >&2
             exit 1
           fi
+          if [[ "$RENDERER_RESULT" != "success" ]]; then
+            echo "Experimental renderer validation did not succeed: $RENDERER_RESULT" >&2
+            exit 1
+          fi
           echo "Core CI matrix succeeded."
+          echo "Experimental renderer validation succeeded."
