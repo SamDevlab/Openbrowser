@@ -1,5 +1,7 @@
 # Openbrowser
 
+[Guia do usuário em português brasileiro](docs/pt-BR/user-guide.md) · [Project status](docs/status.md) · [Roadmap](ROADMAP.md)
+
 [![Core CI](https://github.com/SamDevlab/Openbrowser/actions/workflows/ci.yml/badge.svg)](https://github.com/SamDevlab/Openbrowser/actions/workflows/ci.yml)
 [![CEF Desktop Smoke](https://github.com/SamDevlab/Openbrowser/actions/workflows/cef-smoke.yml/badge.svg)](https://github.com/SamDevlab/Openbrowser/actions/workflows/cef-smoke.yml)
 [![Windows Package](https://github.com/SamDevlab/Openbrowser/actions/workflows/windows-package.yml/badge.svg)](https://github.com/SamDevlab/Openbrowser/actions/workflows/windows-package.yml)

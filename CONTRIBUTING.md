@@ -2,7 +2,11 @@
 
 **English** | [Português (Brasil)](CONTRIBUTING.pt-BR.md)
 
-Openbrowser is at architecture-bootstrap stage. Small changes that preserve explicit boundaries are preferred over broad feature additions that make later engine/provider replacement harder.
+Openbrowser is pre-alpha. Small changes that preserve explicit boundaries are preferred over broad feature additions that make later engine/provider replacement harder.
+
+Read the [Portuguese contributor guide](docs/pt-BR/contributing.md), [community governance](docs/community-governance.md), [Code of Conduct](CODE_OF_CONDUCT.md) and [security policy](SECURITY.md) before contributing. The [roadmap](ROADMAP.md) and [issue tracker](https://github.com/SamDevlab/Openbrowser/issues) describe current priorities.
+
+For focused development guidance, see [engine development](docs/engine-development.md), [rendering architecture](docs/rendering-architecture.md), [localization](docs/localization.md) and [benchmarking](docs/benchmarking.md).
 
 ## Build and test
 

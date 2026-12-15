@@ -28,7 +28,7 @@ Reports that only restate a publicly disclosed upstream Chromium vulnerability f
 
 Please do not publish a detailed exploit as a public issue while a practical vulnerability is still unpatched.
 
-Use GitHub's private vulnerability reporting or security-advisory flow for this repository when available.
+Use [GitHub's private vulnerability reporting](https://github.com/SamDevlab/Openbrowser/security/advisories/new) when available. If the form is unavailable, contact a maintainer through a private channel listed on their GitHub profile. If none is listed, request a private contact channel without disclosing vulnerability details in a public issue.
 
 Include:
 
