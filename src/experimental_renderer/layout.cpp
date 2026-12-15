@@ -102,7 +102,7 @@ std::size_t NextUtf8(std::string_view text, std::size_t pos) {
 class Layout {
 public:
     Layout(RenderResult& output, const RenderOptions& options)
-        : out_(output), styles_(detail::ComputeStyles(output.dom)), text_(options.font), resources_(options.images) {}
+        : out_(output), styles_(detail::ComputeStyles(output.dom)), text_(options.font, options.fallback_fonts), resources_(options.images) {}
 
     void Run() {
         const Rect viewport{0, 0, out_.width, out_.height};

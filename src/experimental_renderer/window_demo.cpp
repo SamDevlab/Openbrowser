@@ -179,6 +179,10 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
             if (arg == L"--font" && i + 1 < argc) {
                 if (ReadLocal(argv[++i], kMaxAsset, bytes)) state.options.font = std::move(bytes);
                 else state.error = L"Could not open local font";
+            } else if (arg == L"--fallback-font" && i + 1 < argc) {
+                if (state.options.fallback_fonts.size() >= 4) { ++i; state.error = L"At most four fallback fonts are allowed"; }
+                else if (ReadLocal(argv[++i], kMaxAsset, bytes)) state.options.fallback_fonts.push_back(std::move(bytes));
+                else state.error = L"Could not open local fallback font";
             } else if (arg == L"--image" && i + 2 < argc) {
                 const std::wstring key = argv[++i];
                 std::string utf8(key.begin(), key.end());

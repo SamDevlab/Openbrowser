@@ -142,49 +142,118 @@ void PaintImage(RenderResult& out, const DecodedImage& image, Rect bounds, Rect 
 
 struct TextPainter::Impl {
 #if defined(OPENBROWSER_RENDERER_HAS_SHAPING)
+    struct Face {
+        FT_Face face{};
+        hb_font_t* font{};
+        bool sized{};
+    };
     FT_Library library{};
-    FT_Face face{};
-    hb_font_t* font{};
+    std::vector<Face> faces;
     struct Glyph { int left{}, top{}, width{}, height{}; std::vector<unsigned char> alpha; };
     std::unordered_map<std::uint64_t, Glyph> glyphs;
     std::size_t cache_bytes{};
 
-    explicit Impl(const AssetBytes& bytes) {
-        if (bytes.empty() || bytes.size() > 16 * 1024 * 1024) return;
+    Impl(const AssetBytes& primary, const std::vector<AssetBytes>& fallback) {
         if (FT_Init_FreeType(&library) != 0) return;
-        if (FT_New_Memory_Face(library, bytes.data(), static_cast<FT_Long>(bytes.size()), 0, &face) != 0) return;
-        font = hb_ft_font_create_referenced(face);
+        std::size_t total = 0;
+        const auto add = [&](const AssetBytes& bytes) {
+            if (bytes.empty() || bytes.size() > 16 * 1024 * 1024 ||
+                bytes.size() > 32 * 1024 * 1024 - total) return;
+            Face entry;
+            if (FT_New_Memory_Face(library, bytes.data(), static_cast<FT_Long>(bytes.size()), 0, &entry.face) != 0) return;
+            entry.font = hb_ft_font_create_referenced(entry.face);
+            if (!entry.font) { FT_Done_Face(entry.face); return; }
+            total += bytes.size();
+            faces.push_back(entry);
+        };
+        add(primary);
+        for (std::size_t i = 0; i < std::min<std::size_t>(fallback.size(), 4); ++i) add(fallback[i]);
     }
     ~Impl() {
-        if (font) hb_font_destroy(font);
-        if (face) FT_Done_Face(face);
+        for (auto& entry : faces) {
+            if (entry.font) hb_font_destroy(entry.font);
+            if (entry.face) FT_Done_Face(entry.face);
+        }
         if (library) FT_Done_FreeType(library);
     }
     bool Size(int size) {
-        if (!font || FT_Set_Pixel_Sizes(face, 0, static_cast<FT_UInt>(size)) != 0) return false;
-        hb_ft_font_changed(font);
-        return true;
+        bool available = false;
+        for (auto& entry : faces) {
+            entry.sized = FT_Set_Pixel_Sizes(entry.face, 0, static_cast<FT_UInt>(size)) == 0;
+            if (entry.sized) { hb_ft_font_changed(entry.font); available = true; }
+        }
+        return available;
     }
-    struct Shaped { unsigned glyph; int x_advance, x_offset, y_offset; };
-    std::vector<Shaped> Shape(std::string_view text) {
+    // Keep common combining sequences, variation selectors and joined emoji
+    // together. Full Unicode grapheme segmentation is outside this experiment.
+    static bool Extends(std::uint32_t cp) {
+        return (cp >= 0x0300 && cp <= 0x036f) || (cp >= 0x1ab0 && cp <= 0x1aff) ||
+            (cp >= 0x1dc0 && cp <= 0x1dff) || (cp >= 0x20d0 && cp <= 0x20ff) ||
+            (cp >= 0xfe20 && cp <= 0xfe2f) || (cp >= 0xfe00 && cp <= 0xfe0f) ||
+            (cp >= 0xe0100 && cp <= 0xe01ef) || (cp >= 0x1f3fb && cp <= 0x1f3ff);
+    }
+    static bool Ignorable(std::uint32_t cp) {
+        return cp == 0x200d || (cp >= 0xfe00 && cp <= 0xfe0f) || (cp >= 0xe0100 && cp <= 0xe01ef);
+    }
+    std::size_t Select(std::string_view cluster) const {
+        std::size_t first = faces.size();
+        for (std::size_t i = 0; i < faces.size(); ++i) {
+            if (!faces[i].sized) continue;
+            if (first == faces.size()) first = i;
+            bool covered = true;
+            for (std::size_t pos = 0; pos < cluster.size();) {
+                const auto cp = Codepoint(cluster, pos);
+                if (!Ignorable(cp) && FT_Get_Char_Index(faces[i].face, cp) == 0) { covered = false; break; }
+            }
+            if (covered) return i;
+        }
+        return first;
+    }
+    struct Shaped { std::size_t face; unsigned glyph; int x_advance, x_offset, y_offset; };
+    void ShapeRun(std::vector<Shaped>& result, std::string_view text, std::size_t index) {
         hb_buffer_t* buffer = hb_buffer_create();
         hb_buffer_add_utf8(buffer, text.data(), static_cast<int>(text.size()), 0, static_cast<int>(text.size()));
         hb_buffer_guess_segment_properties(buffer);
-        hb_shape(font, buffer, nullptr, 0);
+        hb_shape(faces[index].font, buffer, nullptr, 0);
         unsigned count = 0;
         const auto* infos = hb_buffer_get_glyph_infos(buffer, &count);
         const auto* positions = hb_buffer_get_glyph_positions(buffer, &count);
-        std::vector<Shaped> result;
-        result.reserve(count);
         for (unsigned i = 0; i < count; ++i)
-            result.push_back({infos[i].codepoint, positions[i].x_advance, positions[i].x_offset, positions[i].y_offset});
+            result.push_back({index, infos[i].codepoint, positions[i].x_advance, positions[i].x_offset, positions[i].y_offset});
         hb_buffer_destroy(buffer);
+    }
+    std::vector<Shaped> Shape(std::string_view text) {
+        std::vector<Shaped> result;
+        if (text.empty()) return result;
+        if (faces.size() == 1) { ShapeRun(result, text, 0); return result; }
+        std::size_t run_start = 0, run_face = faces.size();
+        for (std::size_t pos = 0; pos < text.size();) {
+            const std::size_t start = pos;
+            Codepoint(text, pos);
+            while (pos < text.size()) {
+                const auto next_start = pos;
+                const auto cp = Codepoint(text, pos);
+                if (Extends(cp)) continue;
+                if (cp == 0x200d && pos < text.size()) { Codepoint(text, pos); continue; }
+                pos = next_start;
+                break;
+            }
+            const auto index = Select(text.substr(start, pos - start));
+            if (index == faces.size()) return {};
+            if (run_face != index) {
+                if (run_face != faces.size()) ShapeRun(result, text.substr(run_start, start - run_start), run_face);
+                run_start = start;
+                run_face = index;
+            }
+        }
+        if (run_face != faces.size()) ShapeRun(result, text.substr(run_start), run_face);
         return result;
     }
-    Glyph Raster(unsigned id, int size) {
-        const auto key = (static_cast<std::uint64_t>(size) << 32) | id;
+    Glyph Raster(std::size_t index, unsigned id, int size) {
+        const auto key = (static_cast<std::uint64_t>(index) << 40) | (static_cast<std::uint64_t>(size) << 32) | id;
         const auto found = glyphs.find(key);
         if (found != glyphs.end()) return found->second;
+        auto face = faces[index].face;
         Glyph glyph;
         if (FT_Load_Glyph(face, id, FT_LOAD_RENDER | FT_LOAD_TARGET_NORMAL) != 0) return glyph;
         const auto& bitmap = face->glyph->bitmap;
@@ -203,16 +272,22 @@ struct TextPainter::Impl {
         return glyph;
     }
 #else
-    explicit Impl(const AssetBytes&) {}
+    Impl(const AssetBytes&, const std::vector<AssetBytes>&) {}
 #endif
 };
 
-TextPainter::TextPainter(const AssetBytes& font) : impl_(std::make_unique<Impl>(font)) {}
+TextPainter::TextPainter(const AssetBytes& font, const std::vector<AssetBytes>& fallback_fonts)
+    : impl_(std::make_unique<Impl>(font, fallback_fonts)) {}
 TextPainter::~TextPainter() = default;
 
 int TextPainter::LineHeight(int size) const noexcept {
 #if defined(OPENBROWSER_RENDERER_HAS_SHAPING)
-    if (impl_->Size(size)) return std::max(size + 2, static_cast<int>((impl_->face->size->metrics.height + 63) / 64));
+    if (impl_->Size(size)) {
+        int height = size + 2;
+        for (const auto& entry : impl_->faces) if (entry.sized)
+            height = std::max(height, static_cast<int>((entry.face->size->metrics.height + 63) / 64));
+        return height;
+    }
 #endif
     return std::max(1, size / 10) * 10;
 }
@@ -237,10 +312,13 @@ int TextPainter::Measure(std::string_view text, int size) {
 void TextPainter::Draw(RenderResult& out, const DisplayItem& item, Rect clip) {
 #if defined(OPENBROWSER_RENDERER_HAS_SHAPING)
     if (impl_->Size(item.font_size)) {
-        const int baseline = item.bounds.y + static_cast<int>((impl_->face->size->metrics.ascender + 63) / 64);
+        int ascent = 0;
+        for (const auto& entry : impl_->faces) if (entry.sized)
+            ascent = std::max(ascent, static_cast<int>((entry.face->size->metrics.ascender + 63) / 64));
+        const int baseline = item.bounds.y + ascent;
         std::int64_t pen = static_cast<std::int64_t>(item.bounds.x) * 64;
         for (const auto& g : impl_->Shape(item.text)) {
-            const auto glyph = impl_->Raster(g.glyph, item.font_size);
+            const auto glyph = impl_->Raster(g.face, g.glyph, item.font_size);
             const int x = static_cast<int>((pen + g.x_offset) / 64) + glyph.left;
             const int y = baseline - g.y_offset / 64 - glyph.top;
             for (int row = 0; row < glyph.height; ++row) for (int col = 0; col < glyph.width; ++col)

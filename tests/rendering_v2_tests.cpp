@@ -112,6 +112,28 @@ void Assets() {
     Require(shaped.pixels == RenderDocument(text, 300, 80, font).pixels, "font output deterministic");
     Require(HasFontShaper() ? shaped.pixels != fallback.pixels : shaped.pixels == fallback.pixels,
             "shaper capability controls font rendering");
+
+    RenderOptions limited;
+    limited.font = Read(root / "fonts/OpenbrowserLatinFixture.ttf");
+    const auto primary_only = RenderDocument("<div style='font-size:24px'>Ω</div>", 100, 50, limited);
+    limited.fallback_fonts = {{0, 1, 2}, font.font};
+    const auto with_fallback = RenderDocument("<div style='font-size:24px'>Ω</div>", 100, 50, limited);
+    const auto reference = RenderDocument("<div style='font-size:24px'>Ω</div>", 100, 50, font);
+    if (HasFontShaper()) {
+        Require(with_fallback.pixels != primary_only.pixels, "missing glyph uses supplied fallback");
+        Require(with_fallback.pixels == reference.pixels, "fallback uses the reference glyph and metrics");
+        Require(with_fallback.pixels == RenderDocument("<div style='font-size:24px'>Ω</div>", 100, 50, limited).pixels,
+                "fallback output deterministic");
+        const std::string combining = "<div style='font-size:24px'>Á</div>";
+        Require(RenderDocument(combining, 100, 50, limited).pixels == RenderDocument(combining, 100, 50, font).pixels,
+                "combining sequence selects one covering font");
+        const std::string mixed = "<div style='font-size:24px'>AΩA</div>";
+        Require(RenderDocument(mixed, 100, 50, limited).pixels == RenderDocument(mixed, 100, 50, limited).pixels,
+                "mixed-font output deterministic");
+    } else Require(with_fallback.pixels == primary_only.pixels, "portable bitmap ignores local font list");
+    limited.fallback_fonts = {{0, 1, 2}, {0, 1, 2}, {0, 1, 2}, {0, 1, 2}, font.font};
+    Require(RenderDocument("<div style='font-size:24px'>Ω</div>", 100, 50, limited).pixels == primary_only.pixels,
+            "fallback count is bounded");
 }
 }  // namespace
 

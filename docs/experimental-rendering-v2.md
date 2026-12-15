@@ -24,13 +24,28 @@ Painting uses a validated display list and a bounded RGB viewport. PNG and JPEG 
 
 ## Typography and dependency choices
 
-FreeType rasterizes supplied font bytes and HarfBuzz shapes text runs. The pipeline supports Unicode glyphs, kerning and font metrics when both libraries are available. The deterministic bitmap fallback covers Latin and common Portuguese accents. There is no system font discovery, font fallback chain, paragraph-level bidirectional layout or complete Unicode line breaking. Shaped pixel output can vary with system library versions.
+FreeType rasterizes supplied font bytes and HarfBuzz shapes text runs. The pipeline supports Unicode glyphs, kerning and font metrics when both libraries are available. The deterministic bitmap fallback covers Latin and common Portuguese accents. Shaped pixel output can vary with system library versions.
+
+`RenderOptions::fallback_fonts` accepts up to four ordered local font assets.
+The primary font is preferred for each supported cluster, followed by the first
+supplied font covering the cluster. Adjacent selections are shaped together.
+Invalid fonts are skipped. Each asset is limited to 16 MiB and the total
+accepted font data to 32 MiB. Missing coverage uses the first valid font's
+missing glyph. The Windows demo accepts repeated `--fallback-font <path>`.
+No font discovery, file access from HTML or network fetching is performed.
+Common combining marks, variation selectors and joined sequences are grouped
+for selection. Full Unicode grapheme segmentation, paragraph-level bidirectional
+layout and complete Unicode line breaking remain unsupported.
 
 [FreeType](https://freetype.org/freetype2/docs/) provides glyph rasterization and [HarfBuzz](https://harfbuzz.github.io/) provides shaping. Their separation keeps font handling independent of the desktop platform. Platform font APIs would reduce Windows-specific integration work but would make the Linux test path dependent on a second implementation. [libpng](https://libpng.org/pub/png/libpng.html) and [libjpeg-turbo](https://github.com/libjpeg-turbo/libjpeg-turbo) provide mature image decoding APIs. CMake discovers system libraries without downloading dependencies. Set `OPENBROWSER_RENDERER_SYSTEM_CODECS=OFF` for the portable fallback build.
 
 [Taffy](https://github.com/DioxusLabs/taffy) offers Rust implementations of Flexbox and Grid. Adopting it would require a maintained foreign-function boundary, ownership rules for node data and measurement callbacks, and a Rust toolchain in the build. The current C++ row experiment keeps those boundaries small while Grid remains a research item. A future evaluation should compare layout fixtures and build complexity before selecting a dependency.
 
 The bundled DejaVu Sans fixture comes from the system DejaVu fonts distribution. Its license is in `tests/experimental_renderer/fixtures/fonts/LICENSE.txt`. The font SHA-256 is `ae7b7855e115a5966d8b1b3f80f254ccc117ec86f9965e202ee2940453837280`. The small color images were generated for the tests.
+
+`OpenbrowserLatinFixture.ttf` is a renamed DejaVu Sans subset containing space
+and U+0041, generated with FontTools 4.63.0. The same font license applies.
+It makes missing-glyph selection reproducible without system fonts.
 
 ## Verification
 
