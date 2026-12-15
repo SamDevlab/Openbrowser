@@ -75,6 +75,7 @@ public:
     [[nodiscard]] const std::vector<Tab>& Tabs() const noexcept;
     [[nodiscard]] const std::optional<TabId>& ActiveTabId() const noexcept;
 
+    void OnTabCloseRequested(const TabId& tab_id) override;
     void OnNavigationStarted(const engine::NavigationStartedEvent& event) override;
     void OnNavigationCommitted(const engine::NavigationCommittedEvent& event) override;
     void OnNavigationFailed(const engine::NavigationFailedEvent& event) override;

@@ -36,6 +36,7 @@ struct RendererCrashedEvent {
 class BrowserEngineEventSink {
 public:
     virtual ~BrowserEngineEventSink() = default;
+    virtual void OnTabCloseRequested(const core::TabId& /*tab_id*/) {}
 
     virtual void OnNavigationStarted(const NavigationStartedEvent& event) = 0;
     virtual void OnNavigationCommitted(const NavigationCommittedEvent& event) = 0;

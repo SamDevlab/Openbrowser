@@ -1,11 +1,13 @@
 #include "cef_browser_engine.h"
 
 #include "cef_tab_client.h"
+#include "core/tabs/tab_close_routing.h"
 #include "devtools/network/network_trace.h"
 
 #include "include/cef_app.h"
 #include "include/cef_frame.h"
 #include "include/cef_task.h"
+#include "include/views/cef_browser_view_delegate.h"
 #include "include/wrapper/cef_helpers.h"
 
 #include <filesystem>
@@ -17,6 +19,30 @@
 
 namespace openbrowser::desktop {
 namespace {
+
+// Multiple BrowserViews share one application window. CEF permits only one
+// Chrome-style BrowserView per window, and DoClose is available to Alloy views.
+class TabBrowserViewDelegate final : public CefBrowserViewDelegate {
+public:
+    cef_runtime_style_t GetBrowserRuntimeStyle() override { return CEF_RUNTIME_STYLE_ALLOY; }
+
+private:
+    IMPLEMENT_REFCOUNTING(TabBrowserViewDelegate);
+};
+
+class ReleaseTabViewTask final : public CefTask {
+public:
+    ReleaseTabViewTask(CefRefPtr<CefBrowserEngine> engine, core::TabId tab_id, bool notify_session)
+        : engine_(std::move(engine)), tab_id_(std::move(tab_id)), notify_session_(notify_session) {}
+
+    void Execute() override { engine_->ReleaseClosedTabView(tab_id_, notify_session_); }
+
+private:
+    CefRefPtr<CefBrowserEngine> engine_;
+    core::TabId tab_id_;
+    bool notify_session_;
+    IMPLEMENT_REFCOUNTING(ReleaseTabViewTask);
+};
 
 class NetworkEventTask final : public CefTask {
 public:
@@ -175,6 +201,7 @@ void CefBrowserEngine::CreateTab(const core::Tab& tab) {
 
     CefRefPtr<CefBrowserEngine> self(this);
     CefRefPtr<CefTabClient> client(new CefTabClient(tab.id, self));
+    CefRefPtr<CefBrowserViewDelegate> view_delegate(new TabBrowserViewDelegate());
     CefBrowserSettings browser_settings;
     CefRefPtr<CefRequestContext> request_context = GetOrCreateRequestContext(
         tab.workspace_id, tab.is_ephemeral);
@@ -184,7 +211,7 @@ void CefBrowserEngine::CreateTab(const core::Tab& tab) {
         browser_settings,
         nullptr,
         request_context,
-        nullptr);
+        view_delegate);
 
     if (!view) {
         NotifyNavigationFailed(tab.id, tab.url, -1, "CEF failed to create BrowserView");
@@ -596,6 +623,10 @@ void CefBrowserEngine::NotifyBrowserCreated(
 
     surface->second.browser_created = true;
     ++live_browser_count_;
+    const auto style = surface->second.view ? surface->second.view->GetRuntimeStyle() : CEF_RUNTIME_STYLE_DEFAULT;
+    AppendLifecycleTrace(storage_root_, "BrowserCreated tab=" + tab_id +
+        " style=" + (style == CEF_RUNTIME_STYLE_ALLOY ? "alloy" : "other") +
+        " live=" + std::to_string(live_browser_count_));
 
     if (surface->second.queued_navigation.has_value() && browser) {
         CefRefPtr<CefFrame> frame = browser->GetMainFrame();
@@ -715,9 +746,35 @@ void CefBrowserEngine::DeliverNetworkEventOnUi(devtools::network::NetworkEvent e
     }
 }
 
-bool CefBrowserEngine::ShouldSuppressTopLevelCloseForTab() const {
+bool CefBrowserEngine::HandleBrowserCloseReady(const core::TabId& tab_id) {
     CEF_REQUIRE_UI_THREAD();
-    return !window_close_requested_;
+    const auto route = core::RouteBrowserClose(window_close_requested_);
+    AppendLifecycleTrace(storage_root_, "DoClose tab=" + tab_id +
+        (route == core::BrowserCloseRoute::RemoveTabView ? " route=tab" : " route=window"));
+    if (route == core::BrowserCloseRoute::ContinueWindowClose) return false;
+
+    const auto surface = FindSurface(tab_id);
+    if (surface == surfaces_.end()) return true;
+    const bool notify_session = !surface->second.closing;
+    surface->second.closing = true;
+    // DoClose must return before the browser view hierarchy is torn down.
+    CefPostTask(TID_UI, new ReleaseTabViewTask(this, tab_id, notify_session));
+    return true;
+}
+
+void CefBrowserEngine::ReleaseClosedTabView(const core::TabId& tab_id, const bool notify_session) {
+    CEF_REQUIRE_UI_THREAD();
+    if (window_close_requested_ || !browser_host_) return;
+    if (notify_session && event_sink_) event_sink_->OnTabCloseRequested(tab_id);
+    const auto surface = FindSurface(tab_id);
+    if (surface == surfaces_.end() || !surface->second.view) return;
+
+    AppendLifecycleTrace(storage_root_, "RemoveTabView tab=" + tab_id);
+    // OnBeforeClose may erase the surface during teardown.
+    CefRefPtr<CefBrowserView> view = std::move(surface->second.view);
+    browser_host_->RemoveChildView(view);
+    view = nullptr;
+    if (browser_host_) browser_host_->Layout();
 }
 
 void CefBrowserEngine::BeginWindowClose() {
@@ -739,14 +796,19 @@ bool CefBrowserEngine::CanCloseWindow() {
             " surfaces=" + std::to_string(surfaces_.size()));
 
     bool can_close = true;
-
+    std::vector<std::pair<core::TabId, CefRefPtr<CefBrowser>>> browsers;
     for (auto& [tab_id, surface] : surfaces_) {
+        if (!surface.view) continue;  // A tab view may already be detaching.
         CefRefPtr<CefBrowser> browser = surface.view->GetBrowser();
         if (!browser) {
             AppendLifecycleTrace(storage_root_, "TryCloseBrowser skip tab=" + tab_id + " browser=null");
             continue;
         }
+        browsers.emplace_back(tab_id, browser);
+    }
 
+    // Close callbacks can erase surfaces while TryCloseBrowser is running.
+    for (const auto& [tab_id, browser] : browsers) {
         AppendLifecycleTrace(storage_root_, "TryCloseBrowser before tab=" + tab_id);
         const bool tab_can_close = browser->GetHost()->TryCloseBrowser();
         AppendLifecycleTrace(

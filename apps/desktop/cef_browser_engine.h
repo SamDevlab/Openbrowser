@@ -165,10 +165,10 @@ public:
     void PostNetworkEvent(devtools::network::NetworkEvent event);
     void DeliverNetworkEventOnUi(devtools::network::NetworkEvent event);
 
-    // A browser tab closes inside the shared top-level window. CEF's
-    // default DoClose behavior forwards a close notification to that parent
-    // window; suppress it unless a real window shutdown is already underway.
-    [[nodiscard]] bool ShouldSuppressTopLevelCloseForTab() const;
+    // Return true when the individual view owns this close. The view is
+    // detached on the next UI turn after CEF's DoClose callback returns.
+    [[nodiscard]] bool HandleBrowserCloseReady(const core::TabId& tab_id);
+    void ReleaseClosedTabView(const core::TabId& tab_id, bool notify_session);
 
     void BeginWindowClose();
     [[nodiscard]] bool CanCloseWindow();

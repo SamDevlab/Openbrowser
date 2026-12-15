@@ -542,14 +542,7 @@ void CefTabClient::OnDismissPermissionPrompt(
 
 bool CefTabClient::DoClose(CefRefPtr<CefBrowser> /*browser*/) {
     CEF_REQUIRE_UI_THREAD();
-
-    // CefLifeSpanHandler's default DoClose path forwards a standard close
-    // notification to the BrowserView's top-level parent. In Openbrowser that
-    // parent owns every tab, so an ordinary tab close must consume that
-    // notification instead of turning it into a window close. During an
-    // explicit window shutdown we return false and preserve CEF's normal
-    // top-level close flow.
-    return engine_ != nullptr && engine_->ShouldSuppressTopLevelCloseForTab();
+    return engine_ != nullptr && engine_->HandleBrowserCloseReady(tab_id_);
 }
 
 void CefTabClient::OnAfterCreated(CefRefPtr<CefBrowser> browser) {
