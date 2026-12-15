@@ -3,6 +3,7 @@
 #include "aura_accessibility.h"
 #include "aura_motion.h"
 #include "icon_system.h"
+#include "sidebar_localization.h"
 #include "core/session/browser_session.h"
 #include "core/workspaces/workspace_manager.h"
 
@@ -32,6 +33,13 @@ std::string NormalizeSidebarState(const std::string_view state) {
         return std::string(state);
     }
     return "compact";
+}
+
+std::string WorkspaceName(const core::Workspace& workspace) {
+    if (workspace.id == "default" && workspace.name == "Default") return PanelText("sidebar.workspace.default");
+    if (workspace.id == "work" && workspace.name == "Work") return PanelText("sidebar.workspace.work");
+    if (workspace.id == "personal" && workspace.name == "Personal") return PanelText("sidebar.workspace.personal");
+    return workspace.name;
 }
 
 IconId WorkspaceIcon(const std::string_view workspace_id) {
@@ -294,13 +302,13 @@ void AuraSidebar::HandleAction(const Action action, const std::string& target_id
     switch (action) {
         case Action::ToggleCollapsed:
             ToggleCollapsed();
-            ShowTransientFeedback(collapsed_ ? "Sidebar - compact" : "Sidebar - expanded");
+            ShowTransientFeedback(PanelText(collapsed_ ? "sidebar.compact_feedback" : "sidebar.expanded_feedback"));
             return;
         case Action::SelectWorkspace:
             if (!target_id.empty() && on_select_workspace_) {
                 on_select_workspace_(target_id);
                 if (const auto* workspace = workspace_manager_.FindWorkspace(target_id); workspace != nullptr) {
-                    ShowTransientFeedback("Workspace - " + workspace->name);
+                    ShowTransientFeedback(SidebarText("sidebar.workspace.feedback", WorkspaceName(*workspace)));
                 }
             }
             Refresh();
@@ -309,37 +317,37 @@ void AuraSidebar::HandleAction(const Action action, const std::string& target_id
             if (on_toggle_focus_) {
                 on_toggle_focus_();
             }
-            ShowTransientFeedback("Focus");
+            ShowTransientFeedback(PanelText("sidebar.focus"));
             return;
         case Action::ToggleLibrary:
             if (on_toggle_library_) {
                 on_toggle_library_();
             }
-            ShowTransientFeedback("History & Bookmarks");
+            ShowTransientFeedback(PanelText("sidebar.library"));
             return;
         case Action::ToggleDownloads:
             if (on_toggle_downloads_) {
                 on_toggle_downloads_();
             }
-            ShowTransientFeedback("Downloads");
+            ShowTransientFeedback(PanelText("sidebar.downloads"));
             return;
         case Action::ToggleSettings:
             if (on_toggle_settings_) {
                 on_toggle_settings_();
             }
-            ShowTransientFeedback("Settings");
+            ShowTransientFeedback(PanelText("sidebar.settings"));
             return;
         case Action::ToggleNetworkLab:
             if (on_toggle_network_lab_) {
                 on_toggle_network_lab_();
             }
-            ShowTransientFeedback("Network Lab");
+            ShowTransientFeedback(PanelText("sidebar.network"));
             return;
         case Action::ToggleCommands:
             if (on_toggle_commands_) {
                 on_toggle_commands_();
             }
-            ShowTransientFeedback("Commands");
+            ShowTransientFeedback(PanelText("sidebar.commands"));
             return;
         case Action::Hide:
             SetVisible(false);
@@ -409,21 +417,18 @@ void AuraSidebar::Refresh() {
         Action::ToggleCollapsed,
         collapsed_ ? IconId::Sidebar : IconId::SidebarCollapse,
         "Openbrowser",
-        collapsed_ ? "Expand Aura sidebar" : "Compact Aura sidebar",
-        collapsed_ ? "Expand Aura sidebar" : "Compact Aura sidebar");
+        PanelText(collapsed_ ? "sidebar.expand" : "sidebar.compact"),
+        PanelText(collapsed_ ? "sidebar.expand" : "sidebar.compact"));
 
     const auto& active_workspace_id = workspace_manager_.ActiveWorkspaceId();
     for (const auto& workspace : workspace_manager_.ListWorkspaces()) {
         const bool is_active = workspace.id == active_workspace_id;
-        const std::string expanded = is_active
-            ? workspace.name + " (active)"
-            : workspace.name;
-        const std::string accessible_name = is_active
-            ? "Workspace " + workspace.name + ", active"
-            : "Switch to workspace " + workspace.name;
-        const std::string tooltip = is_active
-            ? workspace.name + " - Active workspace"
-            : "Switch to " + workspace.name;
+        const std::string name = WorkspaceName(workspace);
+        const std::string expanded = is_active ? SidebarText("sidebar.active", name) : name;
+        const std::string accessible_name = SidebarText(
+            is_active ? "sidebar.workspace.active" : "sidebar.workspace.switch", name);
+        const std::string tooltip = SidebarText(
+            is_active ? "sidebar.workspace.active_tip" : "sidebar.workspace.switch_tip", name);
         auto button = add_button(
             Action::SelectWorkspace,
             WorkspaceIcon(workspace.id),
@@ -439,35 +444,35 @@ void AuraSidebar::Refresh() {
         }
     }
 
-    add_button(Action::ToggleFocus, IconId::Focus, "Focus", "Open Focus", "Open Focus");
+    add_button(Action::ToggleFocus, IconId::Focus, PanelText("sidebar.focus"), PanelText("sidebar.open_focus"), PanelText("sidebar.open_focus"));
     add_button(
         Action::ToggleLibrary,
         IconId::Library,
-        "History & Bookmarks",
-        "Open History and Bookmarks",
-        "Open History & Bookmarks");
-    add_button(Action::ToggleDownloads, IconId::Download, "Downloads", "Open Downloads", "Open Downloads");
-    add_button(Action::ToggleSettings, IconId::Settings, "Settings", "Open Settings", "Open Settings");
-    add_button(Action::ToggleCommands, IconId::Commands, "Commands", "Open Commands", "Open Commands");
+        PanelText("sidebar.library"),
+        PanelText("sidebar.open_library"),
+        PanelText("sidebar.open_library"));
+    add_button(Action::ToggleDownloads, IconId::Download, PanelText("sidebar.downloads"), PanelText("sidebar.open_downloads"), PanelText("sidebar.open_downloads"));
+    add_button(Action::ToggleSettings, IconId::Settings, PanelText("sidebar.settings"), PanelText("sidebar.open_settings"), PanelText("sidebar.open_settings"));
+    add_button(Action::ToggleCommands, IconId::Commands, PanelText("sidebar.commands"), PanelText("sidebar.open_commands"), PanelText("sidebar.open_commands"));
     add_button(
         Action::ToggleNetworkLab,
         IconId::Network,
-        "Network Lab",
-        "Open Network Lab",
-        "Open Network Lab");
+        PanelText("sidebar.network"),
+        PanelText("sidebar.open_network"),
+        PanelText("sidebar.open_network"));
     add_button(
         Action::Hide,
         IconId::SidebarCollapse,
-        "Hide sidebar",
-        "Hide Aura sidebar",
-        "Hide Aura sidebar - Ctrl+Shift+\\ restores it");
+        PanelText("sidebar.hide"),
+        PanelText("sidebar.hide_name"),
+        PanelText("sidebar.hide_tip"));
 
     if (!feedback_message_.empty() && !collapsed_) {
         CefRefPtr<CefButtonDelegate> feedback_delegate(new PassiveButtonDelegate());
         delegates_.push_back(feedback_delegate);
         auto feedback = CefLabelButton::CreateLabelButton(
-            feedback_delegate, "Status: " + feedback_message_);
-        aura::ConfigurePassiveStatus(feedback, "Status: " + feedback_message_);
+            feedback_delegate, SidebarText("sidebar.status", feedback_message_));
+        aura::ConfigurePassiveStatus(feedback, SidebarText("sidebar.status", feedback_message_));
         feedback->SetEnabled(false);
         panel_->AddChildView(feedback);
         layout_->SetFlexForView(feedback, 0);

@@ -1,5 +1,6 @@
 #include "internal_pages.h"
 
+#include "core/localization/localization.h"
 #include "core/navigation/internal_urls.h"
 
 #include "include/cef_request.h"
@@ -27,12 +28,12 @@ namespace {
 constexpr char kNewTabHost[] = "newtab.openbrowser.invalid";
 
 constexpr char kNewTabHtmlTemplate[] = R"html(<!doctype html>
-<html lang="en">
+<html lang="{{HTML_LANG}}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>New Tab</title>
+  <title>{{NEW_TAB_TITLE}}</title>
   <style>
     :root {
       color-scheme: dark;
@@ -543,11 +544,11 @@ constexpr char kNewTabHtmlTemplate[] = R"html(<!doctype html>
   </style>
 </head>
 <body>
-  <input class="preference-control" type="radio" name="wallpaper" id="wallpaper-aura" aria-label="Use Aura wallpaper" {{WALLPAPER_AURA_CHECKED}}>
-  <input class="preference-control" type="radio" name="wallpaper" id="wallpaper-midnight" aria-label="Use Midnight wallpaper" {{WALLPAPER_MIDNIGHT_CHECKED}}>
-  <input class="preference-control" type="radio" name="wallpaper" id="wallpaper-soft" aria-label="Use Soft wallpaper" {{WALLPAPER_SOFT_CHECKED}}>
-  <input class="preference-control" type="checkbox" id="show-shortcuts" aria-label="Show Quick access" {{SHOW_SHORTCUTS_CHECKED}}>
-  <input class="preference-control" type="checkbox" id="show-context" aria-label="Show browser hints" {{SHOW_CONTEXT_CHECKED}}>
+  <input class="preference-control" type="radio" name="wallpaper" id="wallpaper-aura" aria-label="{{USE_AURA}}" {{WALLPAPER_AURA_CHECKED}}>
+  <input class="preference-control" type="radio" name="wallpaper" id="wallpaper-midnight" aria-label="{{USE_MIDNIGHT}}" {{WALLPAPER_MIDNIGHT_CHECKED}}>
+  <input class="preference-control" type="radio" name="wallpaper" id="wallpaper-soft" aria-label="{{USE_SOFT}}" {{WALLPAPER_SOFT_CHECKED}}>
+  <input class="preference-control" type="checkbox" id="show-shortcuts" aria-label="{{SHOW_QUICK_ACCESS}}" {{SHOW_SHORTCUTS_CHECKED}}>
+  <input class="preference-control" type="checkbox" id="show-context" aria-label="{{SHOW_HINTS}}" {{SHOW_CONTEXT_CHECKED}}>
 
   <div class="wallpaper wallpaper-aura" aria-hidden="true"></div>
   <div class="wallpaper wallpaper-midnight" aria-hidden="true"></div>
@@ -557,23 +558,23 @@ constexpr char kNewTabHtmlTemplate[] = R"html(<!doctype html>
     <header class="hero">
       <div class="mark" aria-hidden="true"></div>
       <h1>Openbrowser</h1>
-      <p class="tagline">Your browser, your space.</p>
+      <p class="tagline">{{TAGLINE}}</p>
 
-      <div class="search-cue" role="note" aria-label="Search from the address bar">
+      <div class="search-cue" role="note" aria-label="{{SEARCH_LABEL}}">
         <span class="search-icon" aria-hidden="true"></span>
         <span class="search-copy">
-          <strong>Search or enter an address</strong>
-          <span>Start typing - the address bar is already focused.</span>
+            <strong>{{SEARCH_TITLE}}</strong>
+            <span>{{SEARCH_HINT}}</span>
         </span>
         <kbd>Ctrl + L</kbd>
       </div>
     </header>
 
     <div class="content-grid">
-      <section class="card shortcuts-section" aria-label="Quick access">
+      <section class="card shortcuts-section" aria-label="{{QUICK_ACCESS}}">
         <div class="section-head">
-          <h2>Quick access</h2>
-          <span>Open in this tab</span>
+          <h2>{{QUICK_ACCESS}}</h2>
+          <span>{{OPEN_IN_TAB}}</span>
         </div>
         <div class="shortcuts">
           <a class="shortcut" href="https://github.com/" rel="noreferrer" referrerpolicy="no-referrer">
@@ -595,18 +596,18 @@ constexpr char kNewTabHtmlTemplate[] = R"html(<!doctype html>
         </div>
       </section>
 
-      <section class="card context-section" aria-label="Browser context">
+      <section class="card context-section" aria-label="{{BROWSER_CONTEXT}}">
         <div class="section-head">
-          <h2>Keep the web in front</h2>
+          <h2>{{CONTEXT_TITLE}}</h2>
           <span>Aura</span>
         </div>
         <div class="context-body">
           <div class="context-row">
-            <strong>Aura sidebar</strong>
+            <strong>{{AURA_SIDEBAR}}</strong>
             <kbd>Ctrl + Shift + \</kbd>
           </div>
           <div class="context-row">
-            <strong>Command center</strong>
+            <strong>{{COMMAND_CENTER}}</strong>
             <kbd>Ctrl + K</kbd>
           </div>
         </div>
@@ -614,33 +615,33 @@ constexpr char kNewTabHtmlTemplate[] = R"html(<!doctype html>
     </div>
 
     <details class="customize">
-      <summary>Customize this tab</summary>
+      <summary>{{CUSTOMIZE}}</summary>
       <div class="customize-body">
         <div class="customize-group">
-          <span class="customize-title">Wallpaper</span>
+          <span class="customize-title">{{WALLPAPER}}</span>
           <div class="options">
-            <label class="option" for="wallpaper-aura"><span class="swatch swatch-aura" aria-hidden="true"></span>Aura</label>
-            <label class="option" for="wallpaper-midnight"><span class="swatch swatch-midnight" aria-hidden="true"></span>Midnight</label>
-            <label class="option" for="wallpaper-soft"><span class="swatch swatch-soft" aria-hidden="true"></span>Soft</label>
+            <label class="option" for="wallpaper-aura"><span class="swatch swatch-aura" aria-hidden="true"></span>{{WALLPAPER_AURA}}</label>
+            <label class="option" for="wallpaper-midnight"><span class="swatch swatch-midnight" aria-hidden="true"></span>{{WALLPAPER_MIDNIGHT}}</label>
+            <label class="option" for="wallpaper-soft"><span class="swatch swatch-soft" aria-hidden="true"></span>{{WALLPAPER_SOFT}}</label>
           </div>
         </div>
 
         <div class="customize-group">
-          <span class="customize-title">Modules</span>
+          <span class="customize-title">{{MODULES}}</span>
           <div class="options">
-            <label class="option" for="show-shortcuts">Quick access</label>
-            <label class="option" for="show-context">Browser hints</label>
+            <label class="option" for="show-shortcuts">{{QUICK_ACCESS}}</label>
+            <label class="option" for="show-context">{{BROWSER_HINTS}}</label>
           </div>
         </div>
 
-        <p class="preview-note">Persistent defaults are controlled in Settings - Personalization. Changes here remain local to this tab.</p>
+        <p class="preview-note">{{PREFERENCES_NOTE}}</p>
       </div>
     </details>
 
     <div class="principles" aria-hidden="true">
-      <span>Personal</span>
-      <span>Focused</span>
-      <span>Elegant</span>
+      <span>{{PRINCIPLE_PERSONAL}}</span>
+      <span>{{PRINCIPLE_FOCUSED}}</span>
+      <span>{{PRINCIPLE_ELEGANT}}</span>
     </div>
   </main>
 </body>
@@ -653,6 +654,32 @@ void ReplaceAll(std::string& text, const std::string_view from, const std::strin
         text.replace(start, from.size(), to);
         start += to.size();
     }
+}
+
+std::string HtmlEscape(const std::string_view value) {
+    std::string escaped;
+    escaped.reserve(value.size());
+    for (const char character : value) {
+        switch (character) {
+            case '&': escaped += "&amp;"; break;
+            case '<': escaped += "&lt;"; break;
+            case '>': escaped += "&gt;"; break;
+            case '"': escaped += "&quot;"; break;
+            case '\'': escaped += "&#39;"; break;
+            default: escaped += character; break;
+        }
+    }
+    return escaped;
+}
+
+std::string LocalizedHtml(
+    const core::localization::Locale locale,
+    const std::string_view key) {
+    return HtmlEscape(core::localization::Translate(locale, key));
+}
+
+std::string LocaleTag(const core::localization::Locale locale) {
+    return locale == core::localization::Locale::PtBr ? "pt-BR" : "en-US";
 }
 
 std::string LightThemeCss() {
@@ -751,6 +778,37 @@ std::string AppearanceCss(const NewTabAppearance& appearance) {
 std::string RenderNewTabHtml(const NewTabAppearance& appearance) {
     std::string html(kNewTabHtmlTemplate);
     ReplaceAll(html, "{{APPEARANCE_CSS}}", AppearanceCss(appearance));
+    ReplaceAll(html, "{{HTML_LANG}}", LocaleTag(appearance.locale));
+    const auto replace_message = [&](const std::string_view token, const std::string_view key) {
+        ReplaceAll(html, token, LocalizedHtml(appearance.locale, key));
+    };
+    replace_message("{{NEW_TAB_TITLE}}", "newtab.title");
+    replace_message("{{TAGLINE}}", "newtab.tagline");
+    replace_message("{{SEARCH_LABEL}}", "newtab.search.label");
+    replace_message("{{SEARCH_TITLE}}", "newtab.search.title");
+    replace_message("{{SEARCH_HINT}}", "newtab.search.hint");
+    replace_message("{{QUICK_ACCESS}}", "newtab.quick_access");
+    replace_message("{{OPEN_IN_TAB}}", "newtab.open_in_tab");
+    replace_message("{{BROWSER_CONTEXT}}", "newtab.browser_context");
+    replace_message("{{CONTEXT_TITLE}}", "newtab.context.title");
+    replace_message("{{AURA_SIDEBAR}}", "newtab.aura_sidebar");
+    replace_message("{{COMMAND_CENTER}}", "newtab.command_center");
+    replace_message("{{CUSTOMIZE}}", "newtab.customize");
+    replace_message("{{WALLPAPER}}", "newtab.wallpaper");
+    replace_message("{{WALLPAPER_AURA}}", "newtab.wallpaper.aura");
+    replace_message("{{WALLPAPER_MIDNIGHT}}", "newtab.wallpaper.midnight");
+    replace_message("{{WALLPAPER_SOFT}}", "newtab.wallpaper.soft");
+    replace_message("{{USE_AURA}}", "newtab.use_aura");
+    replace_message("{{USE_MIDNIGHT}}", "newtab.use_midnight");
+    replace_message("{{USE_SOFT}}", "newtab.use_soft");
+    replace_message("{{MODULES}}", "newtab.modules");
+    replace_message("{{SHOW_QUICK_ACCESS}}", "newtab.show_quick_access");
+    replace_message("{{SHOW_HINTS}}", "newtab.show_hints");
+    replace_message("{{BROWSER_HINTS}}", "newtab.browser_hints");
+    replace_message("{{PREFERENCES_NOTE}}", "newtab.preferences_note");
+    replace_message("{{PRINCIPLE_PERSONAL}}", "newtab.principle.personal");
+    replace_message("{{PRINCIPLE_FOCUSED}}", "newtab.principle.focused");
+    replace_message("{{PRINCIPLE_ELEGANT}}", "newtab.principle.elegant");
     ReplaceAll(html, "{{WALLPAPER_AURA_CHECKED}}", appearance.wallpaper == "aura" ? "checked" : "");
     ReplaceAll(html, "{{WALLPAPER_MIDNIGHT_CHECKED}}", appearance.wallpaper == "midnight" ? "checked" : "");
     ReplaceAll(html, "{{WALLPAPER_SOFT_CHECKED}}", appearance.wallpaper == "soft" ? "checked" : "");
@@ -761,7 +819,8 @@ std::string RenderNewTabHtml(const NewTabAppearance& appearance) {
 
 std::string AppearanceKey(const NewTabAppearance& appearance) {
     return appearance.theme + "|" + appearance.accent + "|" + appearance.wallpaper + "|" +
-        (appearance.show_shortcuts ? "1" : "0") + "|" + (appearance.show_context ? "1" : "0");
+        (appearance.show_shortcuts ? "1" : "0") + "|" + (appearance.show_context ? "1" : "0") + "|" +
+        LocaleTag(appearance.locale);
 }
 
 std::string& CachedHtmlForAppearance(const NewTabAppearance& appearance) {

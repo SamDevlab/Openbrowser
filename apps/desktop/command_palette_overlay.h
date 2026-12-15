@@ -2,6 +2,7 @@
 
 #include "core/commands/action_registry.h"
 #include "core/commands/command_palette.h"
+#include "core/localization/localization.h"
 
 #include "include/cef_base.h"
 #include "include/views/cef_button.h"
@@ -34,6 +35,7 @@ public:
     void SetVisible(bool visible);
     [[nodiscard]] bool IsVisible() const;
     void ToggleVisibility();
+    void SetLocale(core::localization::Locale locale);
 
     void SetQuery(const std::string& query);
     [[nodiscard]] const std::string& GetQuery() const noexcept;
@@ -51,6 +53,7 @@ private:
     std::function<void(const std::string&)> on_action_executed_;
 
     std::string current_query_;
+    core::localization::Locale locale_{core::localization::Locale::EnUs};
     std::vector<core::CommandPaletteMatch> current_results_;
 
     CefRefPtr<CefPanel> container_;
