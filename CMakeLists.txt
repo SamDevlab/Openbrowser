@@ -436,6 +436,10 @@ if(OPENBROWSER_BUILD_TESTS)
             COMMAND ${Python3_EXECUTABLE}
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/panel_localization_tests.py")
         add_test(
+            NAME openbrowser.sidebar_localization
+            COMMAND ${Python3_EXECUTABLE}
+                    "${CMAKE_CURRENT_SOURCE_DIR}/tests/sidebar_localization_tests.py")
+        add_test(
             NAME openbrowser.compatibility_harness
             COMMAND ${Python3_EXECUTABLE}
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/compatibility/test_compatibility_harness.py")

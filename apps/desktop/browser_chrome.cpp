@@ -542,6 +542,7 @@ void BrowserChrome::SetLocale(const core::localization::Locale locale) {
     update(downloads_button_, "chrome.downloads.name", "chrome.downloads.tip");
     update(palette_button_, "chrome.palette.name", "chrome.palette.tip");
     if (address_bar_) address_bar_->SetAccessibleName(ChromeText(locale_, "chrome.address"));
+    if (find_bar_) find_bar_->RefreshLocalization();
     UpdatePrivatePresentation();
     SyncAddressFromSession(session_);
 }
