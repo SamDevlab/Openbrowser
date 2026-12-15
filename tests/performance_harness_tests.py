@@ -13,6 +13,13 @@ SPEC.loader.exec_module(harness)
 
 
 class PerformanceHarnessTests(unittest.TestCase):
+    def test_native_clock_selection_matches_python_clock(self):
+        self.assertEqual(harness.native_clock_name("win32", "GetTickCount64()"), "windows_tick")
+        self.assertEqual(harness.native_clock_name("win32", "QueryPerformanceCounter()"), "windows_qpc")
+        self.assertEqual(harness.native_clock_name("linux", "clock_gettime(CLOCK_MONOTONIC)"), "posix_monotonic")
+        self.assertEqual(harness.native_clock_name("win32", "unknown"), "")
+        self.assertEqual(harness.native_clock_name("darwin", "mach_absolute_time()"), "")
+
     def test_process_tree_follows_all_descendants_without_duplicates(self):
         processes = {
             10: {"parent_pid": 1},
