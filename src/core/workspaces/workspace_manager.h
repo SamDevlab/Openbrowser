@@ -23,6 +23,7 @@ public:
 
     bool CreateWorkspace(Workspace workspace);
     bool RemoveWorkspace(const WorkspaceId& id);
+    bool SetAuraThemePack(const WorkspaceId& id, std::string_view pack);
 
     [[nodiscard]] const WorkspaceId& ActiveWorkspaceId() const noexcept;
     bool SetActiveWorkspace(const WorkspaceId& id);

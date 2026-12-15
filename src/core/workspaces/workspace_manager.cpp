@@ -1,4 +1,5 @@
 #include "core/workspaces/workspace_manager.h"
+#include "core/settings/aura_preferences.h"
 
 #include "core/storage/atomic_file_store.h"
 #include "core/storage/json_helper.h"
@@ -118,14 +119,25 @@ std::vector<Workspace> WorkspaceManager::ListWorkspaces() const {
 }
 
 bool WorkspaceManager::CreateWorkspace(Workspace workspace) {
-    if (workspace.id.empty() || HasWorkspace(workspace.id)) {
+    if (!IsValidWorkspaceId(workspace.id) || HasWorkspace(workspace.id)) {
         return false;
     }
     if (workspace.icon.empty()) {
         workspace.icon = DefaultWorkspaceIcon(workspace.id);
     }
+    workspace.aura_theme_pack = NormalizeAuraThemePack(workspace.aura_theme_pack);
     const auto id = workspace.id;
     workspaces_.emplace(id, std::move(workspace));
+    TriggerAutoSave();
+    return true;
+}
+
+bool WorkspaceManager::SetAuraThemePack(const WorkspaceId& id, const std::string_view pack) {
+    const auto it = workspaces_.find(id);
+    if (it == workspaces_.end() || it->second.is_ephemeral) return false;
+    const auto normalized = NormalizeAuraThemePack(pack);
+    if (normalized != pack) return false;
+    it->second.aura_theme_pack = normalized;
     TriggerAutoSave();
     return true;
 }
@@ -199,6 +211,7 @@ std::string WorkspaceManager::Serialize() const {
         out += "      \"name\": "; storage::EscapeJsonString(ws->name, out); out += ",\n";
         out += "      \"badge_color\": "; storage::EscapeJsonString(ws->badge_color, out); out += ",\n";
         out += "      \"icon\": "; storage::EscapeJsonString(ws->icon, out); out += ",\n";
+        out += "      \"aura_theme_pack\": "; storage::EscapeJsonString(ws->aura_theme_pack, out); out += ",\n";
         out += "      \"is_ephemeral\": false\n";
         out += "    }";
         if (i + 1 < to_serialize.size()) {
@@ -236,11 +249,12 @@ bool WorkspaceManager::Deserialize(const std::string_view json) {
         ws.badge_color = item.GetString("badge_color", "#3B82F6");
         ws.is_ephemeral = item.GetBool("is_ephemeral", false);
         ws.icon = item.GetString("icon", DefaultWorkspaceIcon(ws.id));
+        ws.aura_theme_pack = NormalizeAuraThemePack(item.GetString("aura_theme_pack", "inherit"));
         if (ws.icon.empty()) {
             ws.icon = DefaultWorkspaceIcon(ws.id);
         }
 
-        if (!ws.id.empty() && !ws.is_ephemeral) {
+        if (IsValidWorkspaceId(ws.id) && !ws.is_ephemeral) {
             loaded.emplace(ws.id, std::move(ws));
         }
     }

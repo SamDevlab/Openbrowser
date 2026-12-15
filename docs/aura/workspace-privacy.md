@@ -1,0 +1,11 @@
+# Workspace appearance and privacy
+
+Settings offers a theme pack for the active workspace. Inherit uses the global appearance settings. Focus uses a compact sidebar and a midnight New Tab. Calm uses a light theme and an expanded sidebar. Contrast uses the dark theme with a rose accent. Packs also control New Tab shortcuts and hints. Switching workspaces applies the selected pack to the sidebar and subsequent New Tab loads. Existing New Tab pages can be refreshed to pick up changes.
+
+History recording can be disabled in Settings. Retention can be unlimited or 7, 30, 90 or 365 days. A retention change removes older entries, and recording checks the cutoff on each visit. Disabling recording preserves existing history. The Library displays the active workspace's history. Its clear controls can remove the active workspace's history or all history. Clearing and pruning replace the history file and remove its recovery copy. Storage failures are reported by the clear controls. Filesystem deletion does not guarantee secure erasure from storage media or external backups.
+
+Site security details show remembered permissions for the active workspace. Reset removes that site's remembered rules in that workspace. Existing permission records without a workspace belong to the default workspace. Private tabs do not read or save remembered site decisions. Non-default workspaces use separate CEF request contexts and storage partitions. Invalid workspace identifiers and failed partition creation are rejected. This does not provide operating-system isolation or protect against hostile local filesystem changes.
+
+HTTP and HTTPS permission origins normalize host case, default ports and IPv6 addresses. Malformed authorities, user information and ambiguous numeric hosts are rejected. The parser accepts ASCII domain names, including punycode. IPv6 addresses containing embedded IPv4 notation are currently rejected.
+
+The command palette action **Export sanitized privacy summary** writes `privacy_summary.json` in the configured storage directory. It contains only settings and aggregate counts, including the active workspace's site count. It excludes URLs, titles, workspace names, paths, headers and request bodies. The action is unavailable in Private mode.

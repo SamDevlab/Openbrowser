@@ -3,6 +3,7 @@
 #include "core/navigation/internal_urls.h"
 
 #include <string>
+#include <cstddef>
 
 namespace openbrowser::core {
 
@@ -22,6 +23,8 @@ struct BrowserSettings {
     std::string new_tab_wallpaper{"aura"};      // aura | midnight | soft
     bool new_tab_show_shortcuts{true};
     bool new_tab_show_context{true};
+    bool history_recording_enabled{true};
+    std::size_t history_retention_days{0};  // 0 means unlimited.
 };
 
 }  // namespace openbrowser::core

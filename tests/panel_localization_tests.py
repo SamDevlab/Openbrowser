@@ -23,6 +23,17 @@ def read_catalog(name):
 
 
 class PanelLocalizationTests(unittest.TestCase):
+    def test_settings_catalog_parity(self):
+        english = read_catalog("settings_en_us.inc")
+        portuguese = read_catalog("settings_pt_br.inc")
+        self.assertEqual(english.keys(), portuguese.keys())
+        for key in english:
+            with self.subTest(key=key):
+                self.assertTrue(english[key])
+                self.assertTrue(portuguese[key])
+                self.assertEqual(set(PLACEHOLDER.findall(english[key])),
+                                 set(PLACEHOLDER.findall(portuguese[key])))
+
     def test_catalog_parity(self):
         english = read_catalog("panel_en_us.inc")
         portuguese = read_catalog("panel_pt_br.inc")

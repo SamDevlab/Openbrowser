@@ -63,3 +63,6 @@
     {"panel.network.rule", "Rule"},
     {"panel.network.reused", "reused"},
     {"panel.network.observed", "observed"},
+    {"panel.library.clear_workspace_history", "Clear workspace history"},
+    {"panel.library.workspace_cleared", "Workspace history cleared"},
+    {"panel.library.workspace_clear_failed", "Workspace history could not be fully cleared from disk"},
