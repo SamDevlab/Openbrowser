@@ -1,0 +1,13 @@
+{
+  "schema": "openbrowser.html5ever-comparison.v1",
+  "html5ever": "0.27.0",
+  "rcdom": "0.3.0",
+  "samples_per_fixture": 7,
+  "iterations_per_sample": 5,
+  "fixtures": [
+    {"rows": 50, "input_bytes": 1975, "native_ms": {"min": 0.0450, "median": 0.0763, "max": 0.0910}, "html5ever_adapter_ms": {"min": 0.1817, "median": 0.2967, "max": 0.3511}},
+    {"rows": 500, "input_bytes": 19475, "native_ms": {"min": 0.6229, "median": 0.8293, "max": 0.9447}, "html5ever_adapter_ms": {"min": 2.7375, "median": 3.4457, "max": 4.1552}},
+    {"rows": 2000, "input_bytes": 78975, "native_ms": {"min": 2.8596, "median": 3.3382, "max": 6.2280}, "html5ever_adapter_ms": {"min": 13.5855, "median": 14.5074, "max": 16.5815}}
+  ],
+  "checksum": 368712
+}

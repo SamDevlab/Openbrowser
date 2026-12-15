@@ -5,6 +5,8 @@
 #include <lexbor/dom/interfaces/character_data.h>
 
 #include <chrono>
+#include <algorithm>
+#include <iomanip>
 #include <iostream>
 #include <stdexcept>
 #include <string>
@@ -68,7 +70,57 @@ std::vector<Node> Adapt(const std::string& html) {
 }
 }  // namespace
 
-int main() {
+namespace {
+void Benchmark() {
+    using Clock = std::chrono::steady_clock;
+    constexpr int samples = 7;
+    constexpr int iterations = 5;
+    std::size_t checksum = 0;
+    std::cout << "{\n  \"schema\": \"openbrowser.parser-comparison.v1\",\n"
+                 "  \"lexbor\": \"2.7.0\",\n  \"samples_per_fixture\": 7,\n"
+                 "  \"iterations_per_sample\": 5,\n  \"fixtures\": [\n";
+    bool first = true;
+    for (const int rows : {50, 500, 2000}) {
+        std::string html = "<!doctype html><html><head><title>Fixture</title></head><body><ul>";
+        for (int i = 0; i < rows; ++i)
+            html += "<li data-id='" + std::to_string(i) + "'>Item &amp; value</li>";
+        html += "</ul></body></html>";
+        auto native = [&] {
+            auto result = ParseHtmlDetailed(html);
+            if (result.limit_reached) throw std::runtime_error("native limit reached");
+            checksum += result.nodes.size();
+        };
+        auto lexbor = [&] { checksum += Adapt(html).size(); };
+        native(); lexbor();
+        std::vector<double> native_ms, lexbor_ms;
+        auto measure = [&](auto&& run) {
+            const auto start = Clock::now();
+            for (int i = 0; i < iterations; ++i) run();
+            return std::chrono::duration<double, std::milli>(Clock::now() - start).count() / iterations;
+        };
+        for (int i = 0; i < samples; ++i) {
+            if (i % 2 == 0) { native_ms.push_back(measure(native)); lexbor_ms.push_back(measure(lexbor)); }
+            else { lexbor_ms.push_back(measure(lexbor)); native_ms.push_back(measure(native)); }
+        }
+        std::sort(native_ms.begin(), native_ms.end());
+        std::sort(lexbor_ms.begin(), lexbor_ms.end());
+        if (!first) std::cout << ",\n";
+        first = false;
+        std::cout << "    {\"rows\": " << rows << ", \"input_bytes\": " << html.size()
+                  << std::fixed << std::setprecision(4)
+                  << ", \"native_ms\": {\"min\": " << native_ms.front() << ", \"median\": " << native_ms[samples / 2]
+                  << ", \"max\": " << native_ms.back() << "}, \"lexbor_adapter_ms\": {\"min\": " << lexbor_ms.front()
+                  << ", \"median\": " << lexbor_ms[samples / 2] << ", \"max\": " << lexbor_ms.back() << "}}";
+    }
+    std::cout << "\n  ],\n  \"checksum\": " << checksum << "\n}\n";
+}
+}  // namespace
+
+int main(int argc, char** argv) {
+    if (argc == 2 && std::string(argv[1]) == "--benchmark") {
+        try { Benchmark(); return 0; }
+        catch (const std::exception& error) { std::cerr << error.what() << '\n'; return 1; }
+    }
     const std::string html = "<!doctype html><title>T</title><p id=x>one<p>two &amp; three";
     try {
         const auto nodes = Adapt(html);

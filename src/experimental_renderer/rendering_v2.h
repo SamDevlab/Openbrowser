@@ -16,6 +16,8 @@ using ImageResources = std::unordered_map<std::string, AssetBytes>;
 struct RenderOptions {
     ImageResources images;
     AssetBytes font;
+    // Ordered, explicitly supplied local fonts. At most four are considered.
+    std::vector<AssetBytes> fallback_fonts;
 };
 
 struct DecodedImage {

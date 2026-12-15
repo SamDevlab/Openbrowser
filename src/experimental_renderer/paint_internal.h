@@ -10,11 +10,11 @@ namespace openbrowser::experimental_renderer::detail {
 [[nodiscard]] Rect Intersect(Rect a, Rect b) noexcept;
 void Fill(RenderResult& output, Rect bounds, Rect clip, Color color);
 
-// One font per render. When optional shaping libraries or a valid font are
-// unavailable, the deterministic built-in bitmap font is used.
+// Explicit local fonts only. When shaping or all fonts are unavailable, the
+// deterministic built-in bitmap font is used.
 class TextPainter {
 public:
-    explicit TextPainter(const AssetBytes& font);
+    explicit TextPainter(const AssetBytes& font, const std::vector<AssetBytes>& fallback_fonts);
     ~TextPainter();
     TextPainter(const TextPainter&) = delete;
     TextPainter& operator=(const TextPainter&) = delete;
