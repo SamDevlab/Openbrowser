@@ -443,11 +443,25 @@ if(OPENBROWSER_BUILD_TESTS)
     add_test(NAME openbrowser.native_chrome_localization COMMAND openbrowser_native_chrome_localization_tests)
     add_test(NAME openbrowser.auxiliary_localization COMMAND openbrowser_auxiliary_localization_tests)
 
+    if(WIN32 OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        add_executable(openbrowser_performance_events_tests
+            tests/performance_events_tests.cpp
+            apps/desktop/performance_events.cpp)
+        target_compile_features(openbrowser_performance_events_tests PRIVATE cxx_std_20)
+        add_test(NAME openbrowser.performance_events COMMAND openbrowser_performance_events_tests)
+        add_test(NAME openbrowser.performance_events_disabled
+            COMMAND openbrowser_performance_events_tests --disabled)
+    endif()
+
     # M8 compatibility harness protocol and local-fixture integration test.
     find_package(Python3 COMPONENTS Interpreter QUIET)
     if(Python3_Interpreter_FOUND)
         add_test(NAME openbrowser.local_renderer_ipc
             COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/local_renderer_ipc_tests.py")
+        add_test(
+            NAME openbrowser.performance_harness
+            COMMAND ${Python3_EXECUTABLE}
+                    "${CMAKE_CURRENT_SOURCE_DIR}/tests/performance_harness_tests.py")
         add_test(
             NAME openbrowser.new_tab_localization_template
             COMMAND ${Python3_EXECUTABLE}
