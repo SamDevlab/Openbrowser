@@ -1,6 +1,7 @@
 #include "core/transfers/file_broker.h"
 
 #include <filesystem>
+#include <chrono>
 #include <fstream>
 #include <iostream>
 #include <string>
@@ -28,12 +29,37 @@ void TestSandboxPathContainment() {
 
     // Traversal rejection
     Require(!broker.IsPathContained("/home/user/downloads/../secrets.txt"), "Traversal '..' is rejected");
+    Require(!broker.IsPathContained("/home/user/downloads/nested/../file.txt"), "Normalized traversal is rejected");
     Require(!broker.IsPathContained("/home/user/other/file.zip"), "Unrelated path is rejected");
     Require(!broker.IsPathContained("/etc/passwd"), "System path is rejected");
 
     // Empty allowed dir containment returns false
     FileBroker empty_broker;
     Require(!empty_broker.IsPathContained("/home/user/downloads/test.pdf"), "Empty broker allows nothing");
+}
+
+void TestSymlinkContainment() {
+    using namespace openbrowser::core;
+    const auto unique = std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
+    const auto root = std::filesystem::temp_directory_path() / ("openbrowser-containment-" + unique);
+    const auto allowed = root / "allowed";
+    const auto outside = root / "outside";
+    if (!std::filesystem::create_directory(root)) {
+        Require(false, "Create isolated test directory");
+        return;
+    }
+    std::filesystem::create_directory(allowed);
+    std::filesystem::create_directory(outside);
+    std::error_code error;
+    std::filesystem::create_directory_symlink(outside, allowed / "escape", error);
+    if (!error) {
+        FileBroker broker(allowed);
+        Require(!broker.IsPathContained(allowed / "escape" / "new.txt"), "Symlink escape rejected");
+        Require(broker.IsPathContained(allowed / "new.txt"), "New file within root allowed");
+    } else {
+        std::cout << "Directory symlink test unavailable: " << error.message() << '\n';
+    }
+    std::filesystem::remove_all(root);
 }
 
 void TestFilenameSanitization() {
@@ -99,6 +125,7 @@ void TestCollisionResolution() {
 
 int main() {
     TestSandboxPathContainment();
+    TestSymlinkContainment();
     TestFilenameSanitization();
     TestRiskAssessment();
     TestCollisionResolution();

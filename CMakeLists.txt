@@ -4,6 +4,12 @@ project(Openbrowser VERSION 0.3.0 LANGUAGES C CXX)
 
 option(OPENBROWSER_BUILD_TESTS "Build Openbrowser core tests" ON)
 option(OPENBROWSER_BUILD_DESKTOP "Configure the pinned CEF desktop adapter" OFF)
+option(OPENBROWSER_BUILD_SYSTEMS_BENCHMARKS "Build local systems benchmarks" OFF)
+
+if(OPENBROWSER_BUILD_SYSTEMS_BENCHMARKS)
+    add_executable(openbrowser_history_memory_benchmark tools/history_memory_benchmark.cpp)
+    target_link_libraries(openbrowser_history_memory_benchmark PRIVATE openbrowser_core)
+endif()
 
 add_library(openbrowser_core
     src/core/focus_queue/focus_queue.cpp
@@ -14,6 +20,7 @@ add_library(openbrowser_core
     src/core/session/session_privacy_orchestrator.cpp
     src/core/session/focus_session_controller.cpp
     src/core/session/session_persistence.cpp
+    src/core/session/restore_scheduler.cpp
     src/core/session/tab_discard_policy.cpp
     src/core/workspaces/workspace_manager.cpp
     src/core/transfers/transfer_broker.cpp
@@ -419,6 +426,8 @@ if(OPENBROWSER_BUILD_TESTS)
     # M8 compatibility harness protocol and local-fixture integration test.
     find_package(Python3 COMPONENTS Interpreter QUIET)
     if(Python3_Interpreter_FOUND)
+        add_test(NAME openbrowser.local_renderer_ipc
+            COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/local_renderer_ipc_tests.py")
         add_test(
             NAME openbrowser.compatibility_harness
             COMMAND ${Python3_EXECUTABLE}
@@ -427,6 +436,10 @@ if(OPENBROWSER_BUILD_TESTS)
             openbrowser.compatibility_harness
             PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
     endif()
+    add_executable(openbrowser_restore_scheduler_tests tests/restore_scheduler_tests.cpp)
+    target_link_libraries(openbrowser_restore_scheduler_tests PRIVATE Openbrowser::Core)
+    target_include_directories(openbrowser_restore_scheduler_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tests")
+    add_test(NAME openbrowser.restore_scheduler COMMAND openbrowser_restore_scheduler_tests)
 endif()
 
 
