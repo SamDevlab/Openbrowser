@@ -163,7 +163,22 @@ void TestWorkspacePermissionIsolation() {
     std::filesystem::remove(backup, ec);
 }
 
+void TestPermissionResponseLifetime() {
+    using openbrowser::core::IsPermissionResponseCurrent;
+    Require(IsPermissionResponseCurrent("https://example.test", 4, 4, "https://EXAMPLE.test:443/page", false),
+        "Current same-origin response is valid");
+    Require(!IsPermissionResponseCurrent("https://example.test", 4, 5, "https://example.test/", false),
+        "Navigation invalidates even same-origin responses");
+    Require(!IsPermissionResponseCurrent("https://example.test", 4, 4, "https://other.test/", false),
+        "Cross-origin responses are rejected");
+    Require(!IsPermissionResponseCurrent("https://example.test", 4, 4, "https://example.test/", true),
+        "Closing tabs reject responses");
+    Require(!IsPermissionResponseCurrent("https://user@example.test", 4, 4, "https://example.test/", false),
+        "Malformed requesting origins are rejected");
+}
+
 int main() {
+    TestPermissionResponseLifetime();
     TestWorkspacePermissionIsolation();
     TestPermissionTypesAndStrings();
     TestOriginPermissionManagement();

@@ -591,6 +591,8 @@ bool CefTabClient::OnBeforeBrowse(
 
     if (frame && frame->IsMain()) {
         engine_->NotifyNavigationStarted(tab_id_, url);
+    } else if (frame) {
+        engine_->NotifyPermissionFrameNavigation(tab_id_);
     }
     return false;
 }
@@ -602,6 +604,8 @@ void CefTabClient::OnLoadStart(
     CEF_REQUIRE_UI_THREAD();
     if (frame && frame->IsMain()) {
         engine_->NotifyNavigationCommitted(tab_id_, frame->GetURL().ToString());
+    } else if (frame) {
+        engine_->NotifyPermissionFrameNavigation(tab_id_);
     }
 }
 

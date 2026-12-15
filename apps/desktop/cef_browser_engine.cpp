@@ -238,15 +238,7 @@ void CefBrowserEngine::CloseTab(const core::TabId& tab_id) {
         active_tab_id_.reset();
     }
 
-    std::vector<uint64_t> prompts_to_dismiss;
-    for (const auto& [id, prompt] : pending_prompts_) {
-        if (prompt.info.tab_id == tab_id) {
-            prompts_to_dismiss.push_back(id);
-        }
-    }
-    for (const auto id : prompts_to_dismiss) {
-        DismissPermissionPrompt(id);
-    }
+    InvalidatePermissionPrompts(tab_id);
 
     CefRefPtr<CefBrowser> browser = surface->second.view->GetBrowser();
     if (browser) {
@@ -471,6 +463,12 @@ void CefBrowserEngine::RegisterPermissionPrompt(
     CefRefPtr<CefPermissionPromptCallback> callback) {
     CEF_REQUIRE_UI_THREAD();
 
+    const auto generation = CurrentPermissionDocumentGeneration(tab_id, origin);
+    if (!generation) {
+        if (callback) callback->Continue(CEF_PERMISSION_RESULT_DENY);
+        return;
+    }
+
     core::PermissionPrompt prompt_info{
         .prompt_id = prompt_id,
         .tab_id = std::move(tab_id),
@@ -480,6 +478,7 @@ void CefBrowserEngine::RegisterPermissionPrompt(
 
     pending_prompts_[prompt_id] = {
         .info = prompt_info,
+        .document_generation = *generation,
         .permission_callback = std::move(callback),
         .media_callback = nullptr,
         .requested_media_permissions = 0,
@@ -500,6 +499,12 @@ void CefBrowserEngine::RegisterMediaAccessPrompt(
     CefRefPtr<CefMediaAccessCallback> callback) {
     CEF_REQUIRE_UI_THREAD();
 
+    const auto generation = CurrentPermissionDocumentGeneration(tab_id, origin);
+    if (!generation) {
+        if (callback) callback->Cancel();
+        return;
+    }
+
     const uint64_t prompt_id = ++next_media_prompt_id_;
 
     core::PermissionPrompt prompt_info{
@@ -511,6 +516,7 @@ void CefBrowserEngine::RegisterMediaAccessPrompt(
 
     pending_prompts_[prompt_id] = {
         .info = prompt_info,
+        .document_generation = *generation,
         .permission_callback = nullptr,
         .media_callback = std::move(callback),
         .requested_media_permissions = requested_permissions,
@@ -537,6 +543,40 @@ void CefBrowserEngine::DismissPermissionPrompt(const uint64_t prompt_id) {
     }
 }
 
+void CefBrowserEngine::CancelPermissionPrompt(const uint64_t prompt_id) {
+    const auto it = pending_prompts_.find(prompt_id);
+    if (it == pending_prompts_.end()) return;
+    auto prompt = std::move(it->second);
+    pending_prompts_.erase(it);
+    if (prompt.permission_callback) prompt.permission_callback->Continue(CEF_PERMISSION_RESULT_DENY);
+    if (prompt.media_callback) prompt.media_callback->Cancel();
+    for (auto* observer : prompt_observers_)
+        if (observer) observer->OnPermissionPromptDismissed(prompt_id);
+}
+
+void CefBrowserEngine::InvalidatePermissionPrompts(const core::TabId& tab_id) {
+    const auto surface = FindSurface(tab_id);
+    if (surface != surfaces_.end()) ++surface->second.document_generation;
+    std::vector<uint64_t> ids;
+    for (const auto& [id, prompt] : pending_prompts_)
+        if (prompt.info.tab_id == tab_id) ids.push_back(id);
+    for (const auto id : ids) CancelPermissionPrompt(id);
+}
+
+std::optional<std::uint64_t> CefBrowserEngine::CurrentPermissionDocumentGeneration(
+    const core::TabId& tab_id, const std::string& origin) const {
+    const auto surface = FindSurface(tab_id);
+    if (surface == surfaces_.end() || surface->second.closing || !surface->second.view) return std::nullopt;
+    const auto browser = surface->second.view->GetBrowser();
+    if (!browser) return std::nullopt;
+    const auto frame = browser->GetMainFrame();
+    if (!frame) return std::nullopt;
+    const auto generation = surface->second.document_generation;
+    if (!core::IsPermissionResponseCurrent(origin, generation, generation, frame->GetURL().ToString(), false))
+        return std::nullopt;
+    return generation;
+}
+
 void CefBrowserEngine::RespondToPermission(
     const uint64_t prompt_id,
     const core::PermissionResponse response,
@@ -551,11 +591,15 @@ void CefBrowserEngine::RespondToPermission(
     auto prompt = std::move(it->second);
     pending_prompts_.erase(it);
 
-    if (remember_for_origin) {
+    const auto generation = CurrentPermissionDocumentGeneration(prompt.info.tab_id, prompt.info.origin);
+    const bool current = generation && *generation == prompt.document_generation;
+    const auto effective_response = current ? response : core::PermissionResponse::Dismiss;
+
+    if (remember_for_origin && current && effective_response != core::PermissionResponse::Dismiss) {
         auto* policy = MutablePolicy();
         const auto context = PermissionContextForTab(prompt.info.tab_id, prompt.info.origin);
         if (policy != nullptr && context && context->workspace_id && context->origin) {
-            const auto decision = (response == core::PermissionResponse::Allow)
+            const auto decision = (effective_response == core::PermissionResponse::Allow)
                 ? core::CapabilityDecision::Allow
                 : core::CapabilityDecision::Deny;
             for (const auto cap : prompt.info.capabilities) {
@@ -566,14 +610,14 @@ void CefBrowserEngine::RespondToPermission(
 
     if (prompt.permission_callback) {
         cef_permission_request_result_t result = CEF_PERMISSION_RESULT_DISMISS;
-        if (response == core::PermissionResponse::Allow) {
+        if (effective_response == core::PermissionResponse::Allow) {
             result = CEF_PERMISSION_RESULT_ACCEPT;
-        } else if (response == core::PermissionResponse::Block) {
+        } else if (effective_response == core::PermissionResponse::Block) {
             result = CEF_PERMISSION_RESULT_DENY;
         }
         prompt.permission_callback->Continue(result);
     } else if (prompt.media_callback) {
-        if (response == core::PermissionResponse::Allow) {
+        if (effective_response == core::PermissionResponse::Allow) {
             prompt.media_callback->Continue(prompt.requested_media_permissions);
         } else {
             prompt.media_callback->Cancel();
@@ -600,7 +644,7 @@ std::optional<core::PermissionPrompt> CefBrowserEngine::FindPromptForTab(
 std::optional<core::CapabilityContext> CefBrowserEngine::PermissionContextForTab(
     const core::TabId& tab_id, const std::string& origin) const {
     const auto surface = FindSurface(tab_id);
-    if (surface == surfaces_.end() || surface->second.closing) return std::nullopt;
+    if (surface == surfaces_.end() || !CurrentPermissionDocumentGeneration(tab_id, origin)) return std::nullopt;
     const auto normalized_origin = core::CapabilityPolicy::ExtractOrigin(origin);
     if (!normalized_origin) return std::nullopt;
     core::CapabilityContext context;
@@ -638,6 +682,8 @@ void CefBrowserEngine::NotifyBrowserCreated(
 void CefBrowserEngine::NotifyBrowserBeforeClose(const core::TabId& tab_id) {
     CEF_REQUIRE_UI_THREAD();
 
+    InvalidatePermissionPrompts(tab_id);
+
     AppendLifecycleTrace(
         storage_root_,
         "OnBeforeClose enter tab=" + tab_id +
@@ -669,6 +715,7 @@ void CefBrowserEngine::NotifyBrowserBeforeClose(const core::TabId& tab_id) {
 
 void CefBrowserEngine::NotifyNavigationStarted(const core::TabId& tab_id, std::string url) {
     CEF_REQUIRE_UI_THREAD();
+    InvalidatePermissionPrompts(tab_id);
     if (event_sink_ != nullptr) {
         event_sink_->OnNavigationStarted({.tab_id = tab_id, .url = std::move(url)});
     }
@@ -676,9 +723,15 @@ void CefBrowserEngine::NotifyNavigationStarted(const core::TabId& tab_id, std::s
 
 void CefBrowserEngine::NotifyNavigationCommitted(const core::TabId& tab_id, std::string url) {
     CEF_REQUIRE_UI_THREAD();
+    InvalidatePermissionPrompts(tab_id);
     if (event_sink_ != nullptr) {
         event_sink_->OnNavigationCommitted({.tab_id = tab_id, .url = std::move(url)});
     }
+}
+
+void CefBrowserEngine::NotifyPermissionFrameNavigation(const core::TabId& tab_id) {
+    CEF_REQUIRE_UI_THREAD();
+    InvalidatePermissionPrompts(tab_id);
 }
 
 void CefBrowserEngine::NotifyNavigationFailed(

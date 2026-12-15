@@ -5,6 +5,7 @@
 
 #include <cstdint>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace openbrowser::core {
@@ -21,6 +22,17 @@ struct PermissionPrompt {
     std::string origin;
     std::vector<Capability> capabilities;
 };
+
+// Permission responses belong to one top-level document. Cross-origin frames
+// and responses from an earlier navigation are rejected.
+[[nodiscard]] inline bool IsPermissionResponseCurrent(std::string_view requesting_origin,
+    std::uint64_t requested_generation, std::uint64_t current_generation,
+    std::string_view current_url, bool closing) {
+    if (closing || requested_generation != current_generation) return false;
+    const auto requested = CapabilityPolicy::ExtractOrigin(requesting_origin);
+    const auto current = CapabilityPolicy::ExtractOrigin(current_url);
+    return requested && current && *requested == *current;
+}
 
 [[nodiscard]] inline bool ShouldRememberPermissionForOrigin(
     const bool requested_remember,

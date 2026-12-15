@@ -18,6 +18,7 @@
 
 #include <atomic>
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <functional>
 #include <optional>
@@ -149,6 +150,7 @@ public:
     void NotifyBrowserBeforeClose(const core::TabId& tab_id);
     void NotifyNavigationStarted(const core::TabId& tab_id, std::string url);
     void NotifyNavigationCommitted(const core::TabId& tab_id, std::string url);
+    void NotifyPermissionFrameNavigation(const core::TabId& tab_id);
     void NotifyNavigationFailed(
         const core::TabId& tab_id,
         std::string url,
@@ -213,6 +215,7 @@ private:
         bool closing{false};
         core::WorkspaceId workspace_id{"default"};
         bool is_ephemeral{false};
+        std::uint64_t document_generation{0};
     };
 
     using SurfaceMap = std::unordered_map<core::TabId, Surface>;
@@ -221,10 +224,15 @@ private:
     [[nodiscard]] SurfaceMap::const_iterator FindSurface(const core::TabId& tab_id) const;
     [[nodiscard]] CefRefPtr<CefBrowser> BrowserForCommand(const core::TabId& tab_id);
     void HideActiveSurface();
+    [[nodiscard]] std::optional<std::uint64_t> CurrentPermissionDocumentGeneration(
+        const core::TabId& tab_id, const std::string& origin) const;
+    void CancelPermissionPrompt(uint64_t prompt_id);
+    void InvalidatePermissionPrompts(const core::TabId& tab_id);
     void MaybeQuitAfterClose();
 
     struct PendingPrompt {
         core::PermissionPrompt info;
+        std::uint64_t document_generation{0};
         CefRefPtr<CefPermissionPromptCallback> permission_callback;
         CefRefPtr<CefMediaAccessCallback> media_callback;
         uint32_t requested_media_permissions{0};
