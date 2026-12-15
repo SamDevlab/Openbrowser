@@ -479,4 +479,3 @@ void WritePpm(const RenderResult& rendered, const std::filesystem::path& path) {
 }
 
 }  // namespace openbrowser::experimental_renderer
-

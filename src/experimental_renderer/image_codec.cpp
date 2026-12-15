@@ -145,4 +145,3 @@ DecodedImage DecodeImage(const AssetBytes& bytes) {
 }
 
 }  // namespace openbrowser::experimental_renderer
-

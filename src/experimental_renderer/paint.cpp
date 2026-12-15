@@ -342,4 +342,3 @@ bool HasFontShaper() noexcept {
 #endif
 }
 }  // namespace openbrowser::experimental_renderer
-
