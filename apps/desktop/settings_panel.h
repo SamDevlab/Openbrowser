@@ -11,6 +11,8 @@
 #include <utility>
 #include <vector>
 
+namespace openbrowser::core { class WorkspaceManager; }
+
 class CefBoxLayout;
 class CefLabelButton;
 class CefTextfield;
@@ -27,7 +29,8 @@ public:
 
     SettingsPanel(
         core::SettingsManager& settings_manager,
-        SettingsChangedCallback on_settings_changed = nullptr);
+        SettingsChangedCallback on_settings_changed = nullptr,
+        core::WorkspaceManager* workspace_manager = nullptr);
     ~SettingsPanel();
 
     SettingsPanel(const SettingsPanel&) = delete;
@@ -46,6 +49,9 @@ private:
         CycleTheme,
         CycleAccent,
         CycleSidebarState,
+        CycleWorkspacePack,
+        ToggleHistoryRecording,
+        CycleHistoryRetention,
         CycleWallpaper,
         CycleLanguage,
         ToggleNewTabShortcuts,
@@ -65,6 +71,7 @@ private:
     void SetStatus(const char* text);
 
     core::SettingsManager& settings_manager_;
+    core::WorkspaceManager* workspace_manager_{nullptr};
     SettingsChangedCallback on_settings_changed_;
 
     CefRefPtr<CefPanel> panel_;
@@ -72,6 +79,9 @@ private:
     CefRefPtr<CefLabelButton> theme_button_;
     CefRefPtr<CefLabelButton> accent_button_;
     CefRefPtr<CefLabelButton> sidebar_state_button_;
+    CefRefPtr<CefLabelButton> workspace_pack_button_;
+    CefRefPtr<CefLabelButton> history_recording_button_;
+    CefRefPtr<CefLabelButton> history_retention_button_;
     CefRefPtr<CefLabelButton> wallpaper_button_;
     CefRefPtr<CefLabelButton> language_button_;
     CefRefPtr<CefLabelButton> shortcuts_button_;

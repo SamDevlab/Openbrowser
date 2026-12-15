@@ -1,0 +1,37 @@
+name: Experimental engine qualification
+on:
+  pull_request:
+    paths:
+      - 'src/experimental_renderer/**'
+      - 'tests/experimental_renderer/**'
+      - 'tests/experimental_parser_css_tests.cpp'
+      - 'tests/rendering_v2_tests.cpp'
+      - 'tests/experimental_renderer_tests.cpp'
+      - 'CMakeLists.txt'
+      - '.github/workflows/experimental-engine.yml'
+permissions:
+  contents: read
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - name: Install optional renderer libraries
+        run: sudo apt-get update && sudo apt-get install -y libpng-dev libjpeg-dev libfreetype-dev libharfbuzz-dev clang
+      - name: Build and test with system libraries
+        run: |
+          cmake -S . -B build-engine -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-engine --parallel 4 --target openbrowser_experimental_renderer_tests openbrowser_experimental_parser_css_tests openbrowser_rendering_v2_tests
+          ctest --test-dir build-engine -R '^openbrowser\.(experimental_renderer|experimental_parser_css|rendering_v2)$' --output-on-failure
+      - name: Build and test portable fallback
+        run: |
+          cmake -S . -B build-fallback -DCMAKE_BUILD_TYPE=Release -DOPENBROWSER_RENDERER_SYSTEM_CODECS=OFF
+          cmake --build build-fallback --parallel 4 --target openbrowser_rendering_v2_tests
+          ctest --test-dir build-fallback -R '^openbrowser\.rendering_v2$' --output-on-failure
+      - name: Run bounded parser fuzzing
+        run: |
+          cmake -S tests/experimental_renderer/fuzz -B build-fuzz -DCMAKE_CXX_COMPILER=clang++
+          cmake --build build-fuzz --parallel 4
+          build-fuzz/fuzz_html tests/experimental_renderer/fuzz/corpus/html -runs=2000 -max_len=65536
+          build-fuzz/fuzz_css tests/experimental_renderer/fuzz/corpus/css -runs=2000 -max_len=16384

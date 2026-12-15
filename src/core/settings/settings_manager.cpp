@@ -71,6 +71,10 @@ std::string NormalizeWallpaper(std::string value) {
     return "aura";
 }
 
+std::size_t NormalizeRetention(std::size_t days) {
+    return days == 7 || days == 30 || days == 90 || days == 365 ? days : 0;
+}
+
 }  // namespace
 
 SettingsManager::SettingsManager(BrowserSettings settings)
@@ -88,6 +92,7 @@ void SettingsManager::UpdateSettings(BrowserSettings settings) {
     settings.appearance_accent = NormalizeAccent(std::move(settings.appearance_accent));
     settings.aura_sidebar_state = NormalizeSidebarState(std::move(settings.aura_sidebar_state));
     settings.new_tab_wallpaper = NormalizeWallpaper(std::move(settings.new_tab_wallpaper));
+    settings.history_retention_days = NormalizeRetention(settings.history_retention_days);
     settings_ = std::move(settings);
     TriggerAutoSave();
 }
@@ -146,7 +151,9 @@ std::string SettingsManager::Serialize() const {
     out += "  \"aura_sidebar_state\": "; storage::EscapeJsonString(settings_.aura_sidebar_state, out); out += ",\n";
     out += "  \"new_tab_wallpaper\": "; storage::EscapeJsonString(settings_.new_tab_wallpaper, out); out += ",\n";
     out += "  \"new_tab_show_shortcuts\": " + std::string(settings_.new_tab_show_shortcuts ? "true" : "false") + ",\n";
-    out += "  \"new_tab_show_context\": " + std::string(settings_.new_tab_show_context ? "true" : "false") + "\n";
+    out += "  \"new_tab_show_context\": " + std::string(settings_.new_tab_show_context ? "true" : "false") + ",\n";
+    out += "  \"history_recording_enabled\": " + std::string(settings_.history_recording_enabled ? "true" : "false") + ",\n";
+    out += "  \"history_retention_days\": " + std::to_string(settings_.history_retention_days) + "\n";
     out += "}\n";
     return out;
 }
@@ -180,6 +187,8 @@ bool SettingsManager::Deserialize(const std::string_view json) {
     settings_.new_tab_wallpaper = NormalizeWallpaper(root->GetString("new_tab_wallpaper", "aura"));
     settings_.new_tab_show_shortcuts = root->GetBool("new_tab_show_shortcuts", true);
     settings_.new_tab_show_context = root->GetBool("new_tab_show_context", true);
+    settings_.history_recording_enabled = root->GetBool("history_recording_enabled", true);
+    settings_.history_retention_days = NormalizeRetention(root->GetSizeT("history_retention_days", 0));
 
     return true;
 }

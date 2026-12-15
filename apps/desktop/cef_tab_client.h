@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/tabs/tab.h"
+#include "core/capabilities/capability_policy.h"
 
 #include "include/cef_client.h"
 #include "include/cef_display_handler.h"
@@ -14,6 +15,7 @@
 #include "include/cef_resource_request_handler.h"
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <unordered_map>
 
@@ -32,7 +34,8 @@ class CefTabClient final : public CefClient,
                            public CefRequestHandler,
                            public CefResourceRequestHandler {
 public:
-    CefTabClient(core::TabId tab_id, CefRefPtr<CefBrowserEngine> engine);
+    CefTabClient(core::TabId tab_id, CefRefPtr<CefBrowserEngine> engine,
+                 std::optional<core::WorkspaceId> workspace_id, bool is_ephemeral);
 
     CefTabClient(const CefTabClient&) = delete;
     CefTabClient& operator=(const CefTabClient&) = delete;
@@ -169,6 +172,7 @@ private:
 
     core::TabId tab_id_;
     CefRefPtr<CefBrowserEngine> engine_;
+    const core::CapabilityContext capability_context_;
 
     // Resource callbacks are serialized on CEF's IO thread. These IDs never
     // leave the adapter; Network Lab receives Openbrowser-owned request IDs.

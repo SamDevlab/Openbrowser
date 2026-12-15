@@ -57,11 +57,15 @@ void HistoryManager::RecordVisit(
     std::string url,
     std::string title,
     std::optional<WorkspaceId> workspace_id) {
-    if (url.empty()) {
+    if (!recording_enabled_ || url.empty()) {
         return;
     }
 
     const auto now = NowEpochMs();
+    if (retention_days_ != 0) {
+        constexpr std::int64_t kDayMs = 24 * 60 * 60 * 1000;
+        static_cast<void>(PruneBefore(now - static_cast<std::int64_t>(retention_days_) * kDayMs));
+    }
 
     const auto it = std::find_if(entries_.begin(), entries_.end(), [&](const HistoryEntry& entry) {
         return entry.url == url && entry.workspace_id == workspace_id;
@@ -95,8 +99,7 @@ bool HistoryManager::RemoveEntry(const std::string& entry_id) {
     });
     if (it != entries_.end()) {
         entries_.erase(it, entries_.end());
-        TriggerAutoSave();
-        return true;
+        return PersistDeletion();
     }
     return false;
 }
@@ -134,27 +137,78 @@ std::vector<HistoryEntry> HistoryManager::Search(
 }
 
 std::vector<HistoryEntry> HistoryManager::ListHistory(const std::size_t limit) const {
-    auto sorted = entries_;
-    std::sort(sorted.begin(), sorted.end(), [](const HistoryEntry& a, const HistoryEntry& b) {
-        return a.last_visit_time_ms > b.last_visit_time_ms;
+    if (limit == 0 || entries_.empty()) return {};
+    // Sort pointers so only the requested entries copy their URL and title.
+    std::vector<const HistoryEntry*> ranked;
+    ranked.reserve(entries_.size());
+    for (const auto& entry : entries_) ranked.push_back(&entry);
+    const auto count = std::min(limit, ranked.size());
+    std::partial_sort(ranked.begin(), ranked.begin() + static_cast<std::ptrdiff_t>(count), ranked.end(),
+        [](const HistoryEntry* a, const HistoryEntry* b) {
+            if (a->last_visit_time_ms != b->last_visit_time_ms)
+                return a->last_visit_time_ms > b->last_visit_time_ms;
+            return a < b;
     });
-    if (sorted.size() > limit) {
-        sorted.resize(limit);
-    }
-    return sorted;
+    std::vector<HistoryEntry> result;
+    result.reserve(count);
+    for (std::size_t i = 0; i < count; ++i) result.push_back(*ranked[i]);
+    return result;
 }
 
 void HistoryManager::ClearHistory() noexcept {
-    entries_.clear();
-    TriggerAutoSave();
+    try { static_cast<void>(ClearHistoryData()); } catch (...) { entries_.clear(); }
 }
 
 void HistoryManager::ClearWorkspaceHistory(const WorkspaceId& workspace_id) {
-    const auto it = std::remove_if(entries_.begin(), entries_.end(), [&](const HistoryEntry& entry) {
-        return entry.workspace_id.has_value() && *entry.workspace_id == workspace_id;
+    static_cast<void>(ClearHistoryData(workspace_id));
+}
+
+std::vector<HistoryEntry> HistoryManager::ListWorkspaceHistory(const WorkspaceId& workspace_id, const std::size_t limit) const {
+    std::vector<HistoryEntry> result;
+    for (const auto& entry : entries_) {
+        if (entry.workspace_id == workspace_id || (!entry.workspace_id && workspace_id == "default"))
+            result.push_back(entry);
+    }
+    std::stable_sort(result.begin(), result.end(), [](const auto& a, const auto& b) {
+        return a.last_visit_time_ms > b.last_visit_time_ms;
     });
-    entries_.erase(it, entries_.end());
-    TriggerAutoSave();
+    if (result.size() > limit) result.resize(limit);
+    return result;
+}
+
+bool HistoryManager::PersistDeletion() const {
+    if (auto_save_path_.empty()) return true;
+    if (!storage::AtomicWriteFile(auto_save_path_, Serialize(), false).success) return false;
+    std::error_code error;
+    std::filesystem::remove(std::filesystem::path(auto_save_path_.string() + ".bak"), error);
+    return !error;
+}
+
+bool HistoryManager::ClearHistoryData(const std::optional<WorkspaceId>& workspace_id) {
+    if (workspace_id) {
+        std::erase_if(entries_, [&](const HistoryEntry& entry) {
+            return entry.workspace_id == workspace_id || (!entry.workspace_id && *workspace_id == "default");
+        });
+    } else {
+        entries_.clear();
+    }
+    return PersistDeletion();
+}
+
+bool HistoryManager::PruneBefore(const std::int64_t cutoff_ms) {
+    const auto removed = std::erase_if(entries_, [&](const HistoryEntry& entry) {
+        return entry.last_visit_time_ms < cutoff_ms;
+    });
+    return removed == 0 || PersistDeletion();
+}
+
+bool HistoryManager::ConfigureRetention(const bool recording_enabled, const std::size_t days) {
+    recording_enabled_ = recording_enabled;
+    retention_days_ = days == 7 || days == 30 || days == 90 || days == 365 ? days : 0;
+    if (!retention_days_) return true;
+    constexpr std::int64_t kDayMs = 24 * 60 * 60 * 1000;
+    if (!PruneBefore(NowEpochMs() - static_cast<std::int64_t>(retention_days_) * kDayMs)) return false;
+    return PersistDeletion();
 }
 
 std::size_t HistoryManager::TotalEntries() const noexcept {

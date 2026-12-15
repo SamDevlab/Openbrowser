@@ -127,7 +127,64 @@ void TestPrivatePermissionRememberingPolicy() {
 
 }  // namespace
 
+void TestWorkspacePermissionIsolation() {
+    using namespace openbrowser::core;
+    const auto path = std::filesystem::temp_directory_path() / "openbrowser_workspace_permissions_test.json";
+    const auto backup = std::filesystem::path(path.string() + ".bak");
+    std::error_code ec;
+    std::filesystem::remove(path, ec);
+    std::filesystem::remove(backup, ec);
+    auto policy = CapabilityPolicy::CreateDefault();
+    policy.SetAutoSavePath(path);
+    const std::string origin = "https://example.test";
+    policy.SetWorkspaceOrigin("work", origin, Capability::Camera, CapabilityDecision::Allow);
+    policy.SetOrigin(origin, Capability::Microphone, CapabilityDecision::Allow);
+    policy.SetOrigin(origin, Capability::PageNetwork, CapabilityDecision::Deny);
+    Require(policy.Resolve(Capability::Camera, {.workspace_id = "work", .origin = origin}) == CapabilityDecision::Allow,
+        "Workspace grant applies in its workspace");
+    Require(policy.Resolve(Capability::Camera, {.workspace_id = "personal", .origin = origin}) == CapabilityDecision::Ask &&
+        policy.Resolve(Capability::Camera, {.workspace_id = "default", .origin = origin}) == CapabilityDecision::Ask,
+        "Workspace grant cannot cross partitions");
+    Require(policy.Resolve(Capability::Microphone, {.workspace_id = "work", .origin = origin}) == CapabilityDecision::Ask,
+        "Default grants cannot cross into work");
+    Require(policy.Resolve(Capability::PageNetwork, {.workspace_id = "work", .origin = origin}) == CapabilityDecision::Deny,
+        "Legacy network restrictions apply across workspaces");
+    Require(policy.Resolve(Capability::PageNetwork, {.workspace_id = "work", .origin = origin, .private_session = true}) == CapabilityDecision::Deny,
+        "Legacy network restrictions also apply in private sessions");
+    Require(policy.Resolve(Capability::Camera, {.workspace_id = "work", .origin = origin, .private_session = true}) == CapabilityDecision::Ask &&
+        policy.Resolve(Capability::Microphone, {.origin = origin, .private_session = true}) == CapabilityDecision::Ask,
+        "Private sessions cannot read remembered permissions");
+    auto loaded = CapabilityPolicy::CreateDefault();
+    Require(loaded.LoadOriginRulesFromFile(path), "Scoped rules reload");
+    Require(loaded.ListWorkspaceOriginRules("work").size() == 1 && loaded.ListWorkspaceOriginRules("personal").empty(),
+        "Inspection respects workspace scope");
+    loaded.SetAutoSavePath(path);
+    loaded.ClearWorkspaceOriginRules("work", origin);
+    Require(!std::filesystem::exists(backup), "Permission reset removes recovery copy");
+    auto cleared = CapabilityPolicy::CreateDefault();
+    Require(cleared.LoadOriginRulesFromFile(path) && cleared.GetWorkspaceOriginRules("work", origin).empty() &&
+        !cleared.GetWorkspaceOriginRules("default", origin).empty(), "Reset affects only selected workspace");
+    std::filesystem::remove(path, ec);
+    std::filesystem::remove(backup, ec);
+}
+
+void TestPermissionResponseLifetime() {
+    using openbrowser::core::IsPermissionResponseCurrent;
+    Require(IsPermissionResponseCurrent("https://example.test", 4, 4, "https://EXAMPLE.test:443/page", false),
+        "Current same-origin response is valid");
+    Require(!IsPermissionResponseCurrent("https://example.test", 4, 5, "https://example.test/", false),
+        "Navigation invalidates even same-origin responses");
+    Require(!IsPermissionResponseCurrent("https://example.test", 4, 4, "https://other.test/", false),
+        "Cross-origin responses are rejected");
+    Require(!IsPermissionResponseCurrent("https://example.test", 4, 4, "https://example.test/", true),
+        "Closing tabs reject responses");
+    Require(!IsPermissionResponseCurrent("https://user@example.test", 4, 4, "https://example.test/", false),
+        "Malformed requesting origins are rejected");
+}
+
 int main() {
+    TestPermissionResponseLifetime();
+    TestWorkspacePermissionIsolation();
     TestPermissionTypesAndStrings();
     TestOriginPermissionManagement();
     TestRememberedOriginPermissionPersistence();

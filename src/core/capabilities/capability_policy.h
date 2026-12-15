@@ -4,6 +4,8 @@
 
 #include <filesystem>
 #include <map>
+#include <memory>
+#include <mutex>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -41,6 +43,7 @@ struct CapabilityContext {
     std::optional<WorkspaceId> workspace_id;
     std::optional<std::string> origin;
     std::optional<std::string> session_id;
+    bool private_session{false};
 };
 
 class CapabilityPolicy {
@@ -52,14 +55,21 @@ public:
     void SetGlobal(Capability capability, CapabilityDecision decision);
     void SetWorkspace(const WorkspaceId& workspace_id, Capability capability, CapabilityDecision decision);
     void SetOrigin(const std::string& origin, Capability capability, CapabilityDecision decision);
+    void SetWorkspaceOrigin(const WorkspaceId& workspace_id, const std::string& origin,
+                            Capability capability, CapabilityDecision decision);
     void SetSession(const std::string& session_id, Capability capability, CapabilityDecision decision);
 
     [[nodiscard]] std::map<Capability, CapabilityDecision> GetOriginRules(const std::string& origin) const;
-    void ClearOriginRules(const std::string& origin);
+    bool ClearOriginRules(const std::string& origin);
+    [[nodiscard]] std::map<Capability, CapabilityDecision> GetWorkspaceOriginRules(
+        const WorkspaceId& workspace_id, const std::string& origin) const;
+    bool ClearWorkspaceOriginRules(const WorkspaceId& workspace_id, const std::string& origin);
+    [[nodiscard]] std::map<std::string, std::map<Capability, CapabilityDecision>> ListWorkspaceOriginRules(
+        const WorkspaceId& workspace_id) const;
 
     void SetAutoSavePath(std::filesystem::path path);
     [[nodiscard]] const std::filesystem::path& AutoSavePath() const noexcept;
-    [[nodiscard]] bool SaveOriginRulesToFile(const std::filesystem::path& path) const;
+    [[nodiscard]] bool SaveOriginRulesToFile(const std::filesystem::path& path, bool keep_backup = true) const;
     bool LoadOriginRulesFromFile(const std::filesystem::path& path);
 
     [[nodiscard]] CapabilityDecision Resolve(Capability capability, const CapabilityContext& context) const;
@@ -77,12 +87,16 @@ private:
         const RuleSet& rules,
         Capability capability);
     void TriggerAutoSave() const;
+    [[nodiscard]] bool PersistRuleDeletion() const;
 
     RuleSet global_rules_;
     std::map<WorkspaceId, RuleSet> workspace_rules_;
     std::map<std::string, RuleSet> origin_rules_;
+    std::map<WorkspaceId, std::map<std::string, RuleSet>> workspace_origin_rules_;
     std::map<std::string, RuleSet> session_rules_;
     std::filesystem::path auto_save_path_;
+    // CEF evaluates resource policies on its IO thread while UI actions edit rules.
+    mutable std::shared_ptr<std::recursive_mutex> mutex_{std::make_shared<std::recursive_mutex>()};
 };
 
 }  // namespace openbrowser::core

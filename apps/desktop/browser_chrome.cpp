@@ -333,8 +333,8 @@ void BrowserChrome::UpdateSecurityDetails() {
     if (private_mode_) {
         text += " | " + AuxiliaryText(locale_, "aux.security.private_note");
     }
-    if (engine_ && engine_->Policy() && !current_origin_.empty()) {
-        const auto rules = engine_->Policy()->GetOriginRules(current_origin_);
+    if (!private_mode_ && engine_ && engine_->Policy() && !current_origin_.empty()) {
+        const auto rules = engine_->Policy()->GetWorkspaceOriginRules(current_workspace_id_, current_origin_);
         if (!rules.empty()) {
             text += " | " + AuxiliaryText(locale_, "aux.security.rules") + ": ";
             for (const auto& [cap, dec] : rules) {
@@ -397,8 +397,9 @@ void BrowserChrome::HandleAction(const ChromeAction action) {
 
     if (action == ChromeAction::ResetOriginPermissions) {
         if (!private_mode_ && engine_ && engine_->MutablePolicy() && !current_origin_.empty()) {
-            engine_->MutablePolicy()->ClearOriginRules(current_origin_);
+            const bool saved = engine_->MutablePolicy()->ClearWorkspaceOriginRules(current_workspace_id_, current_origin_);
             UpdateSecurityDetails();
+            if (!saved) security_details_label_->SetText("Permission reset could not be fully saved to disk.");
             container_->Layout();
         }
         return;
@@ -677,6 +678,8 @@ void BrowserChrome::SyncAddressFromSession(const core::BrowserSession& session) 
     }
 
     const bool is_loading = (tab->navigation_state == core::NavigationState::Loading);
+    current_workspace_id_ = tab->workspace_id.value_or("default");
+    if (current_workspace_id_.empty()) current_workspace_id_ = "default";
     if (reload_button_) {
         SetIcon(reload_button_, IconId::Reload);
         reload_button_->SetAccessibleName(ChromeText(locale_, is_loading ? "chrome.stop" : "chrome.reload.name"));

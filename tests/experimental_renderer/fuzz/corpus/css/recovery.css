@@ -1,0 +1,1 @@
+/* unfinished */ @media screen { p { color: blue } } p[data-x=';'] { --a: var(--b); color: var(--a, black); }

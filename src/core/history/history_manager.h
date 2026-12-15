@@ -37,8 +37,15 @@ public:
         std::size_t max_results = 10) const;
 
     [[nodiscard]] std::vector<HistoryEntry> ListHistory(std::size_t limit = 100) const;
+    [[nodiscard]] std::vector<HistoryEntry> ListWorkspaceHistory(const WorkspaceId& workspace_id,
+                                                               std::size_t limit = 100) const;
     void ClearHistory() noexcept;
     void ClearWorkspaceHistory(const WorkspaceId& workspace_id);
+
+    // Returns false if the persisted data or its recovery copy could not be cleared.
+    [[nodiscard]] bool ClearHistoryData(const std::optional<WorkspaceId>& workspace_id = std::nullopt);
+    [[nodiscard]] bool ConfigureRetention(bool recording_enabled, std::size_t days);
+    [[nodiscard]] bool PruneBefore(std::int64_t cutoff_ms);
 
     [[nodiscard]] std::size_t TotalEntries() const noexcept;
 
@@ -53,10 +60,13 @@ public:
 
 private:
     void TriggerAutoSave() const;
+    [[nodiscard]] bool PersistDeletion() const;
 
     std::vector<HistoryEntry> entries_;
     std::size_t next_id_{1};
     std::filesystem::path auto_save_path_;
+    bool recording_enabled_{true};
+    std::size_t retention_days_{0};
 };
 
 }  // namespace openbrowser::core

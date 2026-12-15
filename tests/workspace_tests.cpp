@@ -3,6 +3,9 @@
 #include "core/session/browser_session.h"
 #include "core/session/session_persistence.h"
 #include "core/workspaces/workspace_manager.h"
+#include "core/settings/aura_preferences.h"
+#include "core/settings/privacy_diagnostics.h"
+#include "core/settings/settings_manager.h"
 #include "fakes/fake_browser_engine.h"
 
 #include <iostream>
@@ -254,7 +257,38 @@ void TestSessionPersistenceWorkspaceRoundTrip() {
 
 }  // namespace
 
+void TestWorkspaceAuraPreferences() {
+    using namespace openbrowser::core;
+    WorkspaceManager workspaces;
+    Require(workspaces.SetAuraThemePack("work", "calm"), "Set work theme pack");
+    Require(!workspaces.SetAuraThemePack("work", "unknown"), "Reject unknown pack");
+    Require(!workspaces.SetAuraThemePack("missing", "focus"), "Reject unknown workspace");
+    Require(!workspaces.CreateWorkspace({.id = "../escape", .name = "Unsafe"}), "Reject path traversal workspace");
+    Require(!IsValidWorkspaceId("Work") && !IsValidWorkspaceId("con"), "Reject filesystem aliases");
+    WorkspaceManager restored;
+    Require(restored.Deserialize(workspaces.Serialize()), "Workspace pack round trip");
+    BrowserSettings global;
+    global.history_recording_enabled = false;
+    global.search_provider_name = "private-marker";
+    const auto calm = ResolveAuraSettings(global, restored.FindWorkspace("work"));
+    Require(calm.appearance_theme == "light" && calm.aura_sidebar_state == "expanded" && calm.new_tab_wallpaper == "soft",
+        "Workspace pack controls appearance");
+    Require(!calm.history_recording_enabled, "Pack cannot override privacy settings");
+    Require(ResolveAuraSettings(global, restored.FindWorkspace("personal")).appearance_theme == global.appearance_theme,
+        "Other workspaces inherit global appearance");
+    SettingsManager settings;
+    global.history_retention_days = 30;
+    settings.UpdateSettings(global);
+    SettingsManager reloaded;
+    Require(reloaded.Deserialize(settings.Serialize()) && !reloaded.Settings().history_recording_enabled &&
+        reloaded.Settings().history_retention_days == 30, "Privacy settings round trip");
+    const auto summary = BuildPrivacyDiagnostic(global, 3, 10, 2);
+    Require(summary.find("http") == std::string::npos && summary.find("private-marker") == std::string::npos,
+        "Diagnostic contains no site or workspace identifiers");
+}
+
 int main() {
+    TestWorkspaceAuraPreferences();
     TestWorkspaceManagerDefaultsAndListing();
     TestWorkspaceCreationAndRemoval();
     TestVisualWorkspacePersistenceAndLegacyFallback();
