@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/localization/localization.h"
 #include "core/session/browser_session_observer.h"
 
 #include "include/cef_base.h"
@@ -38,6 +39,7 @@ public:
     [[nodiscard]] CefRefPtr<CefPanel> View() const noexcept;
     [[nodiscard]] bool CycleWorkspace();
     [[nodiscard]] bool SelectWorkspace(const std::string& workspace_id);
+    void SetLocale(core::localization::Locale locale);
 
     void OnBrowserSessionChanged(const core::BrowserSession& session) override;
 
@@ -65,6 +67,7 @@ private:
     core::WorkspaceManager* workspace_manager_{nullptr};
     core::ProfileManager* profile_manager_{nullptr};
     core::SessionPrivacyOrchestrator* privacy_orchestrator_{nullptr};
+    core::localization::Locale locale_{core::localization::Locale::EnUs};
     CefRefPtr<CefPanel> panel_;
     CefRefPtr<CefBoxLayout> layout_;
     std::size_t next_tab_index_{1};

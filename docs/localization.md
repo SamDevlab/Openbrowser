@@ -57,7 +57,21 @@ to en-US when no supported language is available. Explicit selections override
 the system language. The preference is applied at startup and when changed in
 Settings. Reload an already-open New Tab page to see the new language.
 
-The preference currently localizes New Tab only. Native browser controls and
-other pages retain their existing language. System language changes made while
+The preference localizes New Tab, Settings, toolbar and tab navigation, and
+the Downloads, Library and Network Lab panels. This includes the translated
+labels, tooltips and accessible names implemented for those surfaces.
+Other browser surfaces and manual accessibility qualification remain in progress.
+System language changes made while
 the browser is running take effect when settings are next applied or the browser
 restarts.
+
+Settings messages live in `settings_en_us.inc` and `settings_pt_br.inc`, which
+are included in the built-in catalogs and checked by the same parity test.
+Use the named `{value}` placeholder for labels whose selected value changes.
+The toolbar and utility panels use corresponding `chrome_*` and `panel_*`
+catalog files. User data and raw diagnostic values are preserved as supplied.
+
+The core's `format.h` formats numbers, binary byte sizes and calendar dates
+using the selected locale without changing the process locale. Dates are
+validated as Gregorian dates; callers choose the time zone before formatting.
+Network Lab uses the byte size formatter for displayed transfer sizes.

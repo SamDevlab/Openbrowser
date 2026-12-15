@@ -2,6 +2,7 @@
 
 #include "core/session/browser_session.h"
 #include "icon_system.h"
+#include "panel_localization.h"
 
 #include "include/wrapper/cef_helpers.h"
 
@@ -75,8 +76,8 @@ FindBar::FindBar(core::BrowserSession& session, CefRefPtr<CefBrowserEngine> engi
 
     field_delegate_ = new FieldDelegate(*this);
     search_field_ = CefTextfield::CreateTextfield(field_delegate_);
-    search_field_->SetPlaceholderText("Find in page");
-    search_field_->SetAccessibleName("Find in page");
+    search_field_->SetPlaceholderText(PanelText("find.field"));
+    search_field_->SetAccessibleName(PanelText("find.field"));
 
     CefRefPtr<CefButtonDelegate> previous_delegate(new ActionDelegate(*this, Action::Previous));
     CefRefPtr<CefButtonDelegate> next_delegate(new ActionDelegate(*this, Action::Next));
@@ -87,23 +88,23 @@ FindBar::FindBar(core::BrowserSession& session, CefRefPtr<CefBrowserEngine> engi
 
     result_label_ = CefLabelButton::CreateLabelButton(new PassiveButtonDelegate(), "0 / 0");
     result_label_->SetEnabled(false);
-    CefRefPtr<CefLabelButton> previous = CefLabelButton::CreateLabelButton(previous_delegate, "");
-    ConfigureIconButton(previous, IconId::Previous, "", "Previous match", "Previous match");
-    CefRefPtr<CefLabelButton> next = CefLabelButton::CreateLabelButton(next_delegate, "");
-    ConfigureIconButton(next, IconId::Next, "", "Next match", "Next match");
-    CefRefPtr<CefLabelButton> close = CefLabelButton::CreateLabelButton(close_delegate, "");
-    ConfigureIconButton(close, IconId::Close, "", "Close find bar", "Close find bar");
+    previous_ = CefLabelButton::CreateLabelButton(previous_delegate, "");
+    ConfigureIconButton(previous_, IconId::Previous, "", PanelText("find.previous"), PanelText("find.previous"));
+    next_ = CefLabelButton::CreateLabelButton(next_delegate, "");
+    ConfigureIconButton(next_, IconId::Next, "", PanelText("find.next"), PanelText("find.next"));
+    close_ = CefLabelButton::CreateLabelButton(close_delegate, "");
+    ConfigureIconButton(close_, IconId::Close, "", PanelText("find.close"), PanelText("find.close"));
 
     panel_->AddChildView(search_field_);
     layout_->SetFlexForView(search_field_, 1);
     panel_->AddChildView(result_label_);
     layout_->SetFlexForView(result_label_, 0);
-    panel_->AddChildView(previous);
-    layout_->SetFlexForView(previous, 0);
-    panel_->AddChildView(next);
-    layout_->SetFlexForView(next, 0);
-    panel_->AddChildView(close);
-    layout_->SetFlexForView(close, 0);
+    panel_->AddChildView(previous_);
+    layout_->SetFlexForView(previous_, 0);
+    panel_->AddChildView(next_);
+    layout_->SetFlexForView(next_, 0);
+    panel_->AddChildView(close_);
+    layout_->SetFlexForView(close_, 0);
 
     panel_->SetVisible(false);
 
@@ -116,6 +117,22 @@ FindBar::FindBar(core::BrowserSession& session, CefRefPtr<CefBrowserEngine> engi
                 UpdateResult(tab_id, match_count, active_match_ordinal, final_update);
             });
     }
+}
+
+void FindBar::RefreshLocalization() {
+    CEF_REQUIRE_UI_THREAD();
+    if (search_field_) {
+        search_field_->SetPlaceholderText(PanelText("find.field"));
+        search_field_->SetAccessibleName(PanelText("find.field"));
+    }
+    const auto update = [](CefRefPtr<CefLabelButton> button, const char* key) {
+        if (!button) return;
+        button->SetAccessibleName(PanelText(key));
+        button->SetTooltipText(PanelText(key));
+    };
+    update(previous_, "find.previous");
+    update(next_, "find.next");
+    update(close_, "find.close");
 }
 
 FindBar::~FindBar() {

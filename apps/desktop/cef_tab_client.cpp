@@ -1,6 +1,7 @@
 #include "cef_tab_client.h"
 
 #include "cef_browser_engine.h"
+#include "performance_events.h"
 #include "core/compatibility/compatibility_mitigations.h"
 #include "core/compatibility/user_agent_policy.h"
 #include "core/filters/content_filter.h"
@@ -555,6 +556,7 @@ bool CefTabClient::DoClose(CefRefPtr<CefBrowser> /*browser*/) {
 void CefTabClient::OnAfterCreated(CefRefPtr<CefBrowser> browser) {
     CEF_REQUIRE_UI_THREAD();
     engine_->NotifyBrowserCreated(tab_id_, browser);
+    RecordPerformanceEvent(PerformanceEvent::TabCreated);
 }
 
 void CefTabClient::OnBeforeClose(CefRefPtr<CefBrowser> /*browser*/) {
