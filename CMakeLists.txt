@@ -70,6 +70,10 @@ if(OPENBROWSER_BUILD_TESTS)
     include(CTest)
     enable_testing()
 
+    add_executable(openbrowser_tab_close_lifecycle_tests tests/tab_close_lifecycle_tests.cpp)
+    target_compile_features(openbrowser_tab_close_lifecycle_tests PRIVATE cxx_std_20)
+    add_test(NAME openbrowser.tab_close_lifecycle COMMAND openbrowser_tab_close_lifecycle_tests)
+
     add_executable(openbrowser_core_tests tests/core_tests.cpp)
     target_link_libraries(openbrowser_core_tests PRIVATE Openbrowser::Core)
     target_include_directories(openbrowser_core_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tests")

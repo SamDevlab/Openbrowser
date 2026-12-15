@@ -1,6 +1,7 @@
 #pragma once
 
 #include "internal_pages.h"
+#include "tab_close_lifecycle.h"
 
 #include "core/capabilities/capability_policy.h"
 #include "core/capabilities/permission_request.h"
@@ -165,10 +166,9 @@ public:
     void PostNetworkEvent(devtools::network::NetworkEvent event);
     void DeliverNetworkEventOnUi(devtools::network::NetworkEvent event);
 
-    // A browser tab closes inside the shared top-level window. CEF's
-    // default DoClose behavior forwards a close notification to that parent
-    // window; suppress it unless a real window shutdown is already underway.
-    [[nodiscard]] bool ShouldSuppressTopLevelCloseForTab() const;
+    // Return true when this close belongs to a tab in the shared window.
+    [[nodiscard]] bool HandleBrowserReadyToClose(const core::TabId& tab_id);
+    void FinishTabClose(const core::TabId& tab_id);
 
     void BeginWindowClose();
     [[nodiscard]] bool CanCloseWindow();
@@ -208,7 +208,7 @@ private:
         CefRefPtr<CefClient> client;
         std::optional<std::string> queued_navigation;
         bool browser_created{false};
-        bool closing{false};
+        TabCloseLifecycle close_lifecycle;
     };
 
     using SurfaceMap = std::unordered_map<core::TabId, Surface>;

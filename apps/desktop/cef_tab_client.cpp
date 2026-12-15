@@ -549,7 +549,7 @@ bool CefTabClient::DoClose(CefRefPtr<CefBrowser> /*browser*/) {
     // notification instead of turning it into a window close. During an
     // explicit window shutdown we return false and preserve CEF's normal
     // top-level close flow.
-    return engine_ != nullptr && engine_->ShouldSuppressTopLevelCloseForTab();
+    return engine_ != nullptr && engine_->HandleBrowserReadyToClose(tab_id_);
 }
 
 void CefTabClient::OnAfterCreated(CefRefPtr<CefBrowser> browser) {

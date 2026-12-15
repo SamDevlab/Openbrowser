@@ -6,6 +6,7 @@
 #include "include/cef_app.h"
 #include "include/cef_frame.h"
 #include "include/cef_task.h"
+#include "include/views/cef_browser_view_delegate.h"
 #include "include/wrapper/cef_helpers.h"
 
 #include <filesystem>
@@ -17,6 +18,29 @@
 
 namespace openbrowser::desktop {
 namespace {
+
+// Each tab must use Alloy style. A Chrome-style Views window can host multiple
+// Alloy BrowserViews, while DoClose is available only to Alloy browsers.
+class TabBrowserViewDelegate final : public CefBrowserViewDelegate {
+public:
+    cef_runtime_style_t GetBrowserRuntimeStyle() override { return CEF_RUNTIME_STYLE_ALLOY; }
+private:
+    IMPLEMENT_REFCOUNTING(TabBrowserViewDelegate);
+};
+
+class FinishTabCloseTask final : public CefTask {
+public:
+    FinishTabCloseTask(CefRefPtr<CefBrowserEngine> engine, core::TabId tab_id)
+        : engine_(std::move(engine)), tab_id_(std::move(tab_id)) {}
+    void Execute() override {
+        CEF_REQUIRE_UI_THREAD();
+        engine_->FinishTabClose(tab_id_);
+    }
+private:
+    CefRefPtr<CefBrowserEngine> engine_;
+    core::TabId tab_id_;
+    IMPLEMENT_REFCOUNTING(FinishTabCloseTask);
+};
 
 class NetworkEventTask final : public CefTask {
 public:
@@ -184,7 +208,7 @@ void CefBrowserEngine::CreateTab(const core::Tab& tab) {
         browser_settings,
         nullptr,
         request_context,
-        nullptr);
+        new TabBrowserViewDelegate());
 
     if (!view) {
         NotifyNavigationFailed(tab.id, tab.url, -1, "CEF failed to create BrowserView");
@@ -200,7 +224,7 @@ void CefBrowserEngine::CreateTab(const core::Tab& tab) {
             .client = client,
             .queued_navigation = std::nullopt,
             .browser_created = false,
-            .closing = false,
+            .close_lifecycle = {},
         });
 
     if (!inserted) {
@@ -215,12 +239,13 @@ void CefBrowserEngine::CloseTab(const core::TabId& tab_id) {
     CEF_REQUIRE_UI_THREAD();
 
     const auto surface = FindSurface(tab_id);
-    if (surface == surfaces_.end() || surface->second.closing) {
+    if (surface == surfaces_.end() || surface->second.close_lifecycle.Requested()) {
         return;
     }
 
-    surface->second.closing = true;
-    surface->second.view->SetVisible(false);
+    CefRefPtr<CefBrowser> browser = surface->second.view ? surface->second.view->GetBrowser() : nullptr;
+    const auto request = surface->second.close_lifecycle.Request(browser != nullptr);
+    if (surface->second.view) surface->second.view->SetVisible(false);
 
     if (active_tab_id_.has_value() && *active_tab_id_ == tab_id) {
         active_tab_id_.reset();
@@ -236,32 +261,36 @@ void CefBrowserEngine::CloseTab(const core::TabId& tab_id) {
         DismissPermissionPrompt(id);
     }
 
-    CefRefPtr<CefBrowserView> closing_view = surface->second.view;
-    CefRefPtr<CefBrowser> browser = closing_view ? closing_view->GetBrowser() : nullptr;
-
-    // A tab BrowserView shares one top-level CefWindow with every other tab.
-    // Detach it before entering CEF's close path so an ordinary tab close can
-    // never be promoted to a top-level window close. Release the map's view
-    // reference now; OnBeforeClose will erase the remaining surface metadata.
-    surface->second.view = nullptr;
-    if (browser_host_ && closing_view) {
-        browser_host_->RemoveChildView(closing_view);
-        browser_host_->Layout();
-    }
-
-    if (browser) {
+    // Keep the view attached until DoClose has consumed the window-close
+    // notification. Removing it first can initiate an uncontrolled close.
+    if (request == TabCloseRequest::CloseBrowser) {
         browser->GetHost()->CloseBrowser(true);
         return;
     }
+    FinishTabClose(tab_id);
+}
 
-    surfaces_.erase(surface);
+void CefBrowserEngine::FinishTabClose(const core::TabId& tab_id) {
+    CEF_REQUIRE_UI_THREAD();
+    const auto surface = FindSurface(tab_id);
+    if (surface == surfaces_.end() || !surface->second.close_lifecycle.Requested()) return;
+
+    CefRefPtr<CefBrowserView> view = surface->second.view;
+    const bool created = surface->second.browser_created;
+    surface->second.view = nullptr;
+    // A not-yet-created view has no OnBeforeClose callback to retire its entry.
+    if (!created) surfaces_.erase(surface);
+    if (browser_host_ && view) {
+        browser_host_->RemoveChildView(view);
+        browser_host_->Layout();
+    }
 }
 
 void CefBrowserEngine::ActivateTab(const core::TabId& tab_id) {
     CEF_REQUIRE_UI_THREAD();
 
     const auto surface = FindSurface(tab_id);
-    if (surface == surfaces_.end() || surface->second.closing) {
+    if (surface == surfaces_.end() || surface->second.close_lifecycle.Requested()) {
         return;
     }
 
@@ -276,7 +305,7 @@ void CefBrowserEngine::Navigate(const engine::NavigationRequest& request) {
     CEF_REQUIRE_UI_THREAD();
 
     const auto surface = FindSurface(request.tab_id);
-    if (surface == surfaces_.end() || surface->second.closing || request.url.empty()) {
+    if (surface == surfaces_.end() || surface->second.close_lifecycle.Requested() || request.url.empty()) {
         return;
     }
 
@@ -352,7 +381,7 @@ void CefBrowserEngine::Suspend(const core::TabId& tab_id) {
     CEF_REQUIRE_UI_THREAD();
 
     const auto surface = FindSurface(tab_id);
-    if (surface == surfaces_.end() || surface->second.closing) {
+    if (surface == surfaces_.end() || surface->second.close_lifecycle.Requested()) {
         return;
     }
 
@@ -363,7 +392,7 @@ void CefBrowserEngine::Resume(const core::TabId& tab_id) {
     CEF_REQUIRE_UI_THREAD();
 
     const auto surface = FindSurface(tab_id);
-    if (surface == surfaces_.end() || surface->second.closing) {
+    if (surface == surfaces_.end() || surface->second.close_lifecycle.Requested()) {
         return;
     }
 
@@ -628,11 +657,16 @@ void CefBrowserEngine::NotifyBrowserBeforeClose(const core::TabId& tab_id) {
 
     const auto surface = FindSurface(tab_id);
     if (surface != surfaces_.end()) {
-        if (surface->second.browser_created && live_browser_count_ > 0) {
-            --live_browser_count_;
+        if (surface->second.browser_created) {
+            if (live_browser_count_ > 0) --live_browser_count_;
+            surface->second.browser_created = false;
         }
 
-        surfaces_.erase(surface);
+        // OnBeforeClose can arrive before the posted view-detachment task.
+        // Preserve the view until that task has removed it from its parent.
+        if (!surface->second.close_lifecycle.DetachScheduled() || !surface->second.view) {
+            surfaces_.erase(surface);
+        }
 
         if (active_tab_id_.has_value() && *active_tab_id_ == tab_id) {
             active_tab_id_.reset();
@@ -725,9 +759,16 @@ void CefBrowserEngine::DeliverNetworkEventOnUi(devtools::network::NetworkEvent e
     }
 }
 
-bool CefBrowserEngine::ShouldSuppressTopLevelCloseForTab() const {
+bool CefBrowserEngine::HandleBrowserReadyToClose(const core::TabId& tab_id) {
     CEF_REQUIRE_UI_THREAD();
-    return !window_close_requested_;
+    const auto surface = FindSurface(tab_id);
+    if (surface == surfaces_.end()) return !window_close_requested_;
+    const auto decision = surface->second.close_lifecycle.BrowserReady(window_close_requested_);
+    if (decision == BrowserCloseDecision::DetachTabView) {
+        // Removing a view from within its own CEF callback is unsafe.
+        CefPostTask(TID_UI, new FinishTabCloseTask(this, tab_id));
+    }
+    return decision != BrowserCloseDecision::AllowWindowClose;
 }
 
 void CefBrowserEngine::BeginWindowClose() {
@@ -751,11 +792,8 @@ bool CefBrowserEngine::CanCloseWindow() {
     bool can_close = true;
 
     for (auto& [tab_id, surface] : surfaces_) {
-        // CloseTab() detaches a closing tab and releases its BrowserView before
-        // CEF delivers OnBeforeClose, so the surface can outlive its view. That
-        // browser is already force-closing and is accounted for by
-        // OnBeforeClose/MaybeQuitAfterClose; it must not block or crash the
-        // top-level window close.
+        // A closing tab can outlive its detached BrowserView until CEF delivers
+        // OnBeforeClose. Its lifecycle is accounted for by that callback.
         if (!surface.view) {
             AppendLifecycleTrace(storage_root_, "TryCloseBrowser skip tab=" + tab_id + " view=detached");
             continue;
@@ -809,7 +847,7 @@ CefBrowserEngine::SurfaceMap::const_iterator CefBrowserEngine::FindSurface(
 
 CefRefPtr<CefBrowser> CefBrowserEngine::BrowserForCommand(const core::TabId& tab_id) {
     const auto surface = FindSurface(tab_id);
-    if (surface == surfaces_.end() || surface->second.closing || !surface->second.view) {
+    if (surface == surfaces_.end() || surface->second.close_lifecycle.Requested() || !surface->second.view) {
         return nullptr;
     }
     return surface->second.view->GetBrowser();
