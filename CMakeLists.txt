@@ -64,14 +64,61 @@ target_link_libraries(openbrowser_network_trace PUBLIC Openbrowser::Core)
 # Isolated, deterministic rendering research prototype. It is deliberately not
 # linked into the desktop browser or production engine adapter.
 add_library(openbrowser_experimental_renderer
-    src/experimental_renderer/renderer.cpp
+    src/experimental_renderer/html_parser.cpp
+    src/experimental_renderer/css.cpp
+    src/experimental_renderer/layout.cpp
+    src/experimental_renderer/paint.cpp
+    src/experimental_renderer/image_codec.cpp
 )
 add_library(Openbrowser::ExperimentalRenderer ALIAS openbrowser_experimental_renderer)
 target_compile_features(openbrowser_experimental_renderer PUBLIC cxx_std_20)
 target_include_directories(openbrowser_experimental_renderer PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 
+# Optional system libraries add shaped text and local image decoding. The
+# renderer and its deterministic bitmap fallback build without these packages.
+option(OPENBROWSER_RENDERER_SYSTEM_CODECS "Use available system image and font libraries" ON)
+if(OPENBROWSER_RENDERER_SYSTEM_CODECS)
+    find_package(PNG QUIET)
+    if(PNG_FOUND)
+        target_link_libraries(openbrowser_experimental_renderer PRIVATE PNG::PNG)
+        target_compile_definitions(openbrowser_experimental_renderer PRIVATE OPENBROWSER_RENDERER_HAS_PNG)
+    endif()
+    find_package(JPEG QUIET)
+    if(JPEG_FOUND)
+        target_link_libraries(openbrowser_experimental_renderer PRIVATE JPEG::JPEG)
+        target_compile_definitions(openbrowser_experimental_renderer PRIVATE OPENBROWSER_RENDERER_HAS_JPEG)
+    endif()
+    find_package(Freetype QUIET)
+    find_package(harfbuzz CONFIG QUIET)
+    if(TARGET harfbuzz::harfbuzz)
+        set(_openbrowser_harfbuzz harfbuzz::harfbuzz)
+    elseif(TARGET harfbuzz)
+        set(_openbrowser_harfbuzz harfbuzz)
+    else()
+        find_package(PkgConfig QUIET)
+        if(PkgConfig_FOUND)
+            pkg_check_modules(OPENBROWSER_HARFBUZZ QUIET IMPORTED_TARGET harfbuzz)
+            if(TARGET PkgConfig::OPENBROWSER_HARFBUZZ)
+                set(_openbrowser_harfbuzz PkgConfig::OPENBROWSER_HARFBUZZ)
+            endif()
+        endif()
+    endif()
+    if(Freetype_FOUND AND _openbrowser_harfbuzz)
+        target_link_libraries(openbrowser_experimental_renderer PRIVATE Freetype::Freetype ${_openbrowser_harfbuzz})
+        target_compile_definitions(openbrowser_experimental_renderer PRIVATE OPENBROWSER_RENDERER_HAS_SHAPING)
+    endif()
+endif()
+
 add_executable(openbrowser_render_demo src/experimental_renderer/main.cpp)
 target_link_libraries(openbrowser_render_demo PRIVATE Openbrowser::ExperimentalRenderer)
+if(WIN32)
+    add_executable(openbrowser_render_window WIN32 src/experimental_renderer/window_demo.cpp)
+    target_link_libraries(openbrowser_render_window PRIVATE Openbrowser::ExperimentalRenderer comdlg32 shell32)
+    target_compile_definitions(openbrowser_render_window PRIVATE UNICODE _UNICODE)
+    if(MINGW)
+        target_link_options(openbrowser_render_window PRIVATE -municode)
+    endif()
+endif()
 
 if(MSVC)
     target_compile_options(openbrowser_core PRIVATE /W4 /permissive-)
@@ -95,6 +142,14 @@ if(OPENBROWSER_BUILD_TESTS)
     target_compile_definitions(openbrowser_experimental_renderer_tests PRIVATE
         OPENBROWSER_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME openbrowser.experimental_renderer COMMAND openbrowser_experimental_renderer_tests)
+    add_executable(openbrowser_rendering_v2_tests tests/rendering_v2_tests.cpp)
+    target_link_libraries(openbrowser_rendering_v2_tests PRIVATE Openbrowser::ExperimentalRenderer)
+    target_compile_definitions(openbrowser_rendering_v2_tests PRIVATE
+        OPENBROWSER_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME openbrowser.rendering_v2 COMMAND openbrowser_rendering_v2_tests)
+    add_executable(openbrowser_experimental_parser_css_tests tests/experimental_parser_css_tests.cpp)
+    target_link_libraries(openbrowser_experimental_parser_css_tests PRIVATE Openbrowser::ExperimentalRenderer)
+    add_test(NAME openbrowser.experimental_parser_css COMMAND openbrowser_experimental_parser_css_tests)
 
     add_executable(openbrowser_core_tests tests/core_tests.cpp)
     target_link_libraries(openbrowser_core_tests PRIVATE Openbrowser::Core)

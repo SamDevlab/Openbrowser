@@ -1,0 +1,13 @@
+[package]
+name = "openbrowser-html5ever-probe"
+version = "0.1.0"
+edition = "2021"
+publish = false
+license = "MPL-2.0"
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+html5ever = "=0.27.0"
+markup5ever_rcdom = "=0.3.0"

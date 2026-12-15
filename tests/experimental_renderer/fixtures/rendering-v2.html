@@ -1,0 +1,34 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    body { background: #edf2f7; color: #243447; font-size: 18px; }
+    main { margin: 16px; padding: 16px; background: white; }
+    h1 { font-size: 30px; color: #174c78; }
+    .row { display: flex; gap: 8px; }
+    .card { flex: 1; height: 55px; padding: 8px; border: 1px solid #174c78; background: #dbeafe; }
+    .clip { width: 130px; height: 22px; overflow: hidden; background: #d1fae5; }
+    .wide { width: 230px; height: 35px; background: #86efac; }
+    .section { margin-top: 20px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Openbrowser independent renderer</h1>
+    <p>Typography · Ação, café, informação · Ελληνικά</p>
+    <div class="row">
+      <div class="card">First column</div>
+      <div class="card">Second column</div>
+    </div>
+    <div class="section">
+      <p>Clipped overflow</p>
+      <div class="clip"><div class="wide"></div></div>
+    </div>
+    <div class="section">
+      <p>Local image when supplied with --image colors.png</p>
+      <img src="colors.png" width="64" height="64">
+    </div>
+  </main>
+</body>
+</html>
