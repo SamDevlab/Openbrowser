@@ -1,0 +1,1 @@
+:root { --tone: #123; } .a > p:first-child { color: var(--tone, red) !important; }
