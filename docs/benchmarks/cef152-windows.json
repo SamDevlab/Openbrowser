@@ -1,0 +1,184 @@
+{
+  "schema": "openbrowser.cef-benchmark.v1",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "executable_sha256": "54c8be31e003853947182c9461755bf4e7be5f91a2c64fcfb97ed5da1a32d755",
+  "runs": [
+    {
+      "startup": {
+        "application_events": {
+          "tab_created_count": 0,
+          "render_complete_ms": null,
+          "session_restored_ms": null,
+          "startup_complete_ms": null,
+          "tab_created_ms": null
+        },
+        "first_window_ms": 886.872,
+        "clean_shutdown": true,
+        "active_history_committed_ms": 1847.609,
+        "peak_tree_working_set_bytes": 320258048,
+        "peak_tree_private_bytes": 125399040,
+        "sampled_tree_cpu_ms": 2734.375,
+        "samples": 5
+      },
+      "three_tab_restore": {
+        "application_events": {
+          "tab_created_count": 0,
+          "render_complete_ms": null,
+          "session_restored_ms": null,
+          "startup_complete_ms": null,
+          "tab_created_ms": null
+        },
+        "first_window_ms": 1702.556,
+        "clean_shutdown": true,
+        "active_history_committed_ms": 1702.556,
+        "peak_tree_working_set_bytes": 313221120,
+        "peak_tree_private_bytes": 121552896,
+        "sampled_tree_cpu_ms": 2125.0,
+        "samples": 3
+      }
+    },
+    {
+      "startup": {
+        "application_events": {
+          "tab_created_count": 0,
+          "render_complete_ms": null,
+          "session_restored_ms": null,
+          "startup_complete_ms": null,
+          "tab_created_ms": null
+        },
+        "first_window_ms": 1665.781,
+        "clean_shutdown": true,
+        "active_history_committed_ms": 1665.781,
+        "peak_tree_working_set_bytes": 317874176,
+        "peak_tree_private_bytes": 125923328,
+        "sampled_tree_cpu_ms": 2546.875,
+        "samples": 3
+      },
+      "three_tab_restore": {
+        "application_events": {
+          "tab_created_count": 0,
+          "render_complete_ms": null,
+          "session_restored_ms": null,
+          "startup_complete_ms": null,
+          "tab_created_ms": null
+        },
+        "first_window_ms": 1167.898,
+        "clean_shutdown": true,
+        "active_history_committed_ms": 1167.898,
+        "peak_tree_working_set_bytes": 327872512,
+        "peak_tree_private_bytes": 129753088,
+        "sampled_tree_cpu_ms": 2500.0,
+        "samples": 3
+      }
+    },
+    {
+      "startup": {
+        "application_events": {
+          "tab_created_count": 0,
+          "render_complete_ms": null,
+          "session_restored_ms": null,
+          "startup_complete_ms": null,
+          "tab_created_ms": null
+        },
+        "first_window_ms": 1955.058,
+        "clean_shutdown": true,
+        "active_history_committed_ms": 1955.058,
+        "peak_tree_working_set_bytes": 312233984,
+        "peak_tree_private_bytes": 118800384,
+        "sampled_tree_cpu_ms": 2531.25,
+        "samples": 3
+      },
+      "three_tab_restore": {
+        "application_events": {
+          "tab_created_count": 0,
+          "render_complete_ms": null,
+          "session_restored_ms": null,
+          "startup_complete_ms": null,
+          "tab_created_ms": null
+        },
+        "first_window_ms": 805.582,
+        "clean_shutdown": true,
+        "active_history_committed_ms": 1381.695,
+        "peak_tree_working_set_bytes": 327045120,
+        "peak_tree_private_bytes": 132157440,
+        "sampled_tree_cpu_ms": 2437.5,
+        "samples": 5
+      }
+    }
+  ],
+  "limitations": [
+    "First window is a visible top-level window, not first paint.",
+    "Restore timing ends when the active fixture URL appears in history.",
+    "Background tabs may remain dormant until activated.",
+    "Process metrics are sampled and may miss short-lived processes.",
+    "Application event timings require a build with performance instrumentation.",
+    "Forced cleanup invalidates clean-shutdown qualification.",
+    "Profiles are retained in the requested work directory."
+  ],
+  "distributions": {
+    "startup": {
+      "first_window_ms": {
+        "min": 886.872,
+        "median": 1665.781,
+        "p95": 1955.058,
+        "max": 1955.058
+      },
+      "active_history_committed_ms": {
+        "min": 1665.781,
+        "median": 1847.609,
+        "p95": 1955.058,
+        "max": 1955.058
+      },
+      "peak_tree_working_set_bytes": {
+        "min": 312233984,
+        "median": 317874176,
+        "p95": 320258048,
+        "max": 320258048
+      },
+      "peak_tree_private_bytes": {
+        "min": 118800384,
+        "median": 125399040,
+        "p95": 125923328,
+        "max": 125923328
+      },
+      "sampled_tree_cpu_ms": {
+        "min": 2531.25,
+        "median": 2546.875,
+        "p95": 2734.375,
+        "max": 2734.375
+      }
+    },
+    "three_tab_restore": {
+      "first_window_ms": {
+        "min": 805.582,
+        "median": 1167.898,
+        "p95": 1702.556,
+        "max": 1702.556
+      },
+      "active_history_committed_ms": {
+        "min": 1167.898,
+        "median": 1381.695,
+        "p95": 1702.556,
+        "max": 1702.556
+      },
+      "peak_tree_working_set_bytes": {
+        "min": 313221120,
+        "median": 327045120,
+        "p95": 327872512,
+        "max": 327872512
+      },
+      "peak_tree_private_bytes": {
+        "min": 121552896,
+        "median": 129753088,
+        "p95": 132157440,
+        "max": 132157440
+      },
+      "sampled_tree_cpu_ms": {
+        "min": 2125.0,
+        "median": 2437.5,
+        "p95": 2500.0,
+        "max": 2500.0
+      }
+    }
+  }
+}

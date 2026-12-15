@@ -44,15 +44,21 @@ bool FileBroker::IsPathContained(const std::filesystem::path& path) const {
         return false;
     }
 
-    const auto normal_allowed = allowed_directory_.lexically_normal();
-    const auto normal_candidate = path.lexically_normal();
-
-    // Reject paths containing parent directory traversals
-    for (const auto& part : normal_candidate) {
+    // Reject traversal before normalization can erase evidence of it.
+    for (const auto& part : path) {
         if (part == "..") {
             return false;
         }
     }
+    std::error_code error;
+    const auto absolute_allowed = std::filesystem::absolute(allowed_directory_, error);
+    if (error) return false;
+    const auto absolute_candidate = std::filesystem::absolute(path, error);
+    if (error) return false;
+    const auto normal_allowed = std::filesystem::weakly_canonical(absolute_allowed, error);
+    if (error) return false;
+    const auto normal_candidate = std::filesystem::weakly_canonical(absolute_candidate, error);
+    if (error) return false;
 
     auto allowed_it = normal_allowed.begin();
     auto cand_it = normal_candidate.begin();

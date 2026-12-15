@@ -144,6 +144,11 @@ public:
     [[nodiscard]] static std::string ExportToObtrace(
         const std::vector<NetworkRequestSummary>& requests);
 
+    // Shareable aggregate diagnostics omit URLs, IDs, headers, bodies and
+    // free-form errors. Unknown methods are recorded as OTHER.
+    [[nodiscard]] static std::string ExportSanitizedDiagnostics(
+        const std::vector<NetworkRequestSummary>& requests);
+
     void SetDecisionLog(const core::FilterDecisionLog* log) noexcept;
     [[nodiscard]] const core::FilterDecisionLog* DecisionLog() const noexcept;
 

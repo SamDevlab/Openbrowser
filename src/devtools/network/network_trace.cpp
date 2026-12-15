@@ -418,6 +418,30 @@ std::optional<NetworkRequestSummary> NetworkTraceBuffer::FindRequest(
     return std::nullopt;
 }
 
+std::string NetworkTraceBuffer::ExportSanitizedDiagnostics(
+    const std::vector<NetworkRequestSummary>& requests) {
+    static constexpr std::array methods{
+        "GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS", "CONNECT", "TRACE"
+    };
+    std::string out = "{\"schema\":\"openbrowser.diagnostics.v1\",\"requests\":[";
+    bool first = true;
+    for (const auto& request : requests) {
+        if (!first) out += ',';
+        first = false;
+        const bool known_method = std::find(methods.begin(), methods.end(), request.method) != methods.end();
+        out += "{\"method\":";
+        EscapeJsonString(known_method ? request.method : "OTHER", out);
+        out += ",\"status\":";
+        out += request.status && *request.status >= 100 && *request.status <= 599
+            ? std::to_string(*request.status) : "null";
+        out += ",\"transferred_bytes\":" + std::to_string(request.transferred_bytes);
+        out += ",\"filter_blocked\":";
+        out += request.filter_blocked ? "true}" : "false}";
+    }
+    out += "]}";
+    return out;
+}
+
 std::string NetworkTraceBuffer::ExportToHar(
     const std::vector<NetworkRequestSummary>& requests) {
     std::string out;
