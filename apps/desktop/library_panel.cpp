@@ -2,10 +2,12 @@
 
 #include "core/session/browser_session.h"
 #include "deferred_ui_action.h"
+#include "panel_localization.h"
 
 #include "include/wrapper/cef_helpers.h"
 
 #include <algorithm>
+#include <array>
 #include <utility>
 
 namespace openbrowser::desktop {
@@ -89,21 +91,21 @@ LibraryPanel::LibraryPanel(
     CefRefPtr<CefPanel> header = CreateRow();
     CefRefPtr<CefBoxLayout> header_layout = header->GetLayout()->AsBoxLayout();
 
-    CefRefPtr<CefLabelButton> title = MakeLabel("Library", static_delegates_);
+    title_ = MakeLabel(PanelText("panel.library.title"), static_delegates_);
     history_button_ = MakeActionButton(
-        {ActionKind::ShowHistory, {}}, "History", static_delegates_);
+        {ActionKind::ShowHistory, {}}, PanelText("panel.library.history"), static_delegates_);
     bookmarks_button_ = MakeActionButton(
-        {ActionKind::ShowBookmarks, {}}, "Bookmarks", static_delegates_);
-    CefRefPtr<CefLabelButton> close = MakeActionButton(
-        {ActionKind::Close, {}}, "Close", static_delegates_);
+        {ActionKind::ShowBookmarks, {}}, PanelText("panel.library.bookmarks"), static_delegates_);
+    close_ = MakeActionButton(
+        {ActionKind::Close, {}}, PanelText("action.close"), static_delegates_);
 
-    header->AddChildView(title);
+    header->AddChildView(title_);
     if (header_layout) {
-        header_layout->SetFlexForView(title, 1);
+        header_layout->SetFlexForView(title_, 1);
     }
     header->AddChildView(history_button_);
     header->AddChildView(bookmarks_button_);
-    header->AddChildView(close);
+    header->AddChildView(close_);
     panel_->AddChildView(header);
     if (layout_) {
         layout_->SetFlexForView(header, 0);
@@ -265,11 +267,15 @@ void LibraryPanel::RebuildBody() {
     body_->RemoveAllChildViews();
     body_delegates_.clear();
 
+    if (title_) title_->SetText(PanelText("panel.library.title"));
+    if (close_) close_->SetText(PanelText("action.close"));
     if (history_button_) {
-        history_button_->SetText(section_ == Section::History ? "History *" : "History");
+        const auto label = PanelText("panel.library.history");
+        history_button_->SetText(section_ == Section::History ? label + " *" : label);
     }
     if (bookmarks_button_) {
-        bookmarks_button_->SetText(section_ == Section::Bookmarks ? "Bookmarks *" : "Bookmarks");
+        const auto label = PanelText("panel.library.bookmarks");
+        bookmarks_button_->SetText(section_ == Section::Bookmarks ? label + " *" : label);
     }
 
     if (section_ == Section::History) {
@@ -286,18 +292,18 @@ void LibraryPanel::RebuildBody() {
 void LibraryPanel::AddHistoryRows() {
     if (IsPrivateContext()) {
         body_->AddChildView(MakeLabel(
-            "History is hidden in Private mode.", body_delegates_));
+            PanelText("panel.library.private_history"), body_delegates_));
         return;
     }
 
     const auto entries = history_manager_.ListHistory(kHistoryLimit);
     if (entries.empty()) {
-        body_->AddChildView(MakeLabel("No browsing history yet.", body_delegates_));
+        body_->AddChildView(MakeLabel(PanelText("panel.library.empty_history"), body_delegates_));
         return;
     }
 
     body_->AddChildView(MakeLabel(
-        "Recent history (up to 24 entries)", body_delegates_));
+        PanelText("panel.library.recent_history"), body_delegates_));
 
     for (const auto& entry : entries) {
         CefRefPtr<CefPanel> row = CreateRow();
@@ -305,15 +311,12 @@ void LibraryPanel::AddHistoryRows() {
 
         std::string label = entry.title.empty() ? entry.url : entry.title;
         label = TruncateLabel(std::move(label));
-        label += "  -  " + std::to_string(entry.visit_count) + " visit";
-        if (entry.visit_count != 1) {
-            label += "s";
-        }
+        label += "  -  " + PanelPlural("panel.library.visits", entry.visit_count);
 
         CefRefPtr<CefLabelButton> open = MakeActionButton(
             {ActionKind::OpenUrl, entry.url}, label, body_delegates_);
         CefRefPtr<CefLabelButton> remove = MakeActionButton(
-            {ActionKind::RemoveHistory, entry.id}, "Remove", body_delegates_);
+            {ActionKind::RemoveHistory, entry.id}, PanelText("panel.remove"), body_delegates_);
 
         row->AddChildView(open);
         if (row_layout) {
@@ -330,7 +333,7 @@ void LibraryPanel::AddHistoryRows() {
     }
 
     CefRefPtr<CefLabelButton> clear = MakeActionButton(
-        {ActionKind::ClearHistory, {}}, "Clear all history", body_delegates_);
+        {ActionKind::ClearHistory, {}}, PanelText("panel.library.clear_history"), body_delegates_);
     body_->AddChildView(clear);
     if (body_layout_) {
         body_layout_->SetFlexForView(clear, 0);
@@ -342,15 +345,16 @@ void LibraryPanel::AddBookmarkRows() {
     const auto bookmarks = bookmark_manager_.ListBookmarks(workspace);
     const bool read_only = IsPrivateContext();
 
-    std::string heading = "Bookmarks - workspace: " + workspace;
+    const std::array arguments{core::localization::Argument{"workspace", workspace}};
+    std::string heading = PanelText("panel.library.workspace", arguments);
     if (read_only) {
-        heading += " - read-only in Private mode";
+        heading += " - " + PanelText("panel.library.private_read_only");
     }
     body_->AddChildView(MakeLabel(heading, body_delegates_));
 
     if (bookmarks.empty()) {
         body_->AddChildView(MakeLabel(
-            "No bookmarks in this workspace.", body_delegates_));
+            PanelText("panel.library.empty_bookmarks"), body_delegates_));
         return;
     }
 
@@ -370,7 +374,7 @@ void LibraryPanel::AddBookmarkRows() {
 
         if (!read_only) {
             CefRefPtr<CefLabelButton> remove = MakeActionButton(
-                {ActionKind::RemoveBookmark, bookmark.id}, "Remove", body_delegates_);
+                {ActionKind::RemoveBookmark, bookmark.id}, PanelText("panel.remove"), body_delegates_);
             row->AddChildView(remove);
             if (row_layout) {
                 row_layout->SetFlexForView(remove, 0);

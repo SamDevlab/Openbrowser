@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/localization/localization.h"
 #include "include/cef_base.h"
 #include "include/cef_request_context.h"
 
@@ -14,6 +15,7 @@ struct NewTabAppearance {
     std::string wallpaper{"aura"};
     bool show_shortcuts{true};
     bool show_context{true};
+    core::localization::Locale locale{core::localization::Locale::EnUs};
 };
 
 struct NewTabAppearanceState;

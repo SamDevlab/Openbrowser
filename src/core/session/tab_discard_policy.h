@@ -20,6 +20,7 @@ struct TabDiscardConfig {
     std::size_t max_alive_background_tabs{4};
     bool protect_focus_queue_now{true};
     bool protect_playing_audio{true};
+    bool prioritize_focus_queue_next{true};
 };
 
 class TabDiscardPolicy {
@@ -27,7 +28,7 @@ public:
     explicit TabDiscardPolicy(TabDiscardConfig config = {}) noexcept;
 
     // Evaluates which background tabs should be discarded based on memory pressure level and policy limits.
-    // Candidates are returned in order of eviction (least recently activated first).
+    // Candidates outside Focus Next are evicted first, then least recently activated.
     [[nodiscard]] std::vector<TabId> SelectDiscardCandidates(
         const BrowserSession& session,
         const FocusQueue* focus_queue = nullptr,

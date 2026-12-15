@@ -49,6 +49,7 @@ public:
 
     void OnBrowserSessionChanged(const core::BrowserSession& session) override;
 
+    void RefreshLocalization();
     void OnTimerTick();
     [[nodiscard]] const core::FocusSprint& Sprint() const noexcept { return sprint_; }
 
