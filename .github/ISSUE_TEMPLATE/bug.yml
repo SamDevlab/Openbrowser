@@ -1,0 +1,25 @@
+name: Bug report
+description: Report a reproducible Openbrowser defect
+body:
+  - type: markdown
+    attributes:
+      value: Report security vulnerabilities through the [security policy](https://github.com/SamDevlab/Openbrowser/security/policy).
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and observed behavior
+      description: Describe the difference and its impact.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Include the version or commit and operating system. Remove private data.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Relevant files or logs
+      description: Link useful files or redacted logs when available.
