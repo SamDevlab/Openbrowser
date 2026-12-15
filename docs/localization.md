@@ -35,6 +35,9 @@ extra translated keys, malformed placeholders, and mismatched placeholder
 names. Run it in catalog tests when adding or changing locale data. The built-in
 catalog parity is covered by `openbrowser.localization`.
 
-UI and platform integrations can adopt this API incrementally. They remain
-outside this CP026 foundation and must route user-visible strings through the
-core catalog in their own follow-up work.
+Other native UI surfaces can adopt this API incrementally in follow-up work.
+The browser-owned New Tab page now uses en-US and pt-BR catalog messages for
+its visible copy and accessible labels. Its HTML language tag follows the
+explicit locale carried by `NewTabAppearance`; the default remains en-US until
+the Settings preference is connected. Wallpaper names and external service
+names remain product names. The page stays local and does not fetch translations.
