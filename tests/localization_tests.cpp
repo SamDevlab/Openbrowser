@@ -18,6 +18,7 @@ using openbrowser::core::localization::EnglishCatalog;
 using openbrowser::core::localization::Locale;
 using openbrowser::core::localization::PortugueseBrazilCatalog;
 using openbrowser::core::localization::ResolveLocale;
+using openbrowser::core::localization::ResolveLanguagePreference;
 using openbrowser::core::localization::Translate;
 using openbrowser::core::localization::TranslateFromCatalogs;
 using openbrowser::core::localization::TranslatePlural;
@@ -45,6 +46,19 @@ void TestLocaleResolutionAndDetection() {
             "detection uses the system locale after unsupported preferences");
     Require(DetectLocale(unsupported, "de-DE") == Locale::EnUs,
             "detection has an English default when no locale is supported");
+}
+
+void TestLanguagePreferenceResolution() {
+    Require(ResolveLanguagePreference("system", Locale::PtBr) == Locale::PtBr,
+            "system preference uses the platform locale");
+    Require(ResolveLanguagePreference("system", ResolveLocale("fr-FR")) == Locale::EnUs,
+            "unsupported system language falls back to English");
+    Require(ResolveLanguagePreference("en-US", Locale::PtBr) == Locale::EnUs,
+            "explicit English overrides the system locale");
+    Require(ResolveLanguagePreference("pt-BR", Locale::EnUs) == Locale::PtBr,
+            "explicit Portuguese overrides the system locale");
+    Require(ResolveLanguagePreference("invalid", Locale::PtBr) == Locale::PtBr,
+            "unknown preference uses the system locale");
 }
 
 void TestTranslationAndFallback() {
@@ -161,6 +175,7 @@ void TestCatalogParityValidation() {
 
 int main() {
     TestLocaleResolutionAndDetection();
+    TestLanguagePreferenceResolution();
     TestTranslationAndFallback();
     TestExplicitPluralForms();
     TestNewTabInterfaceTranslations();

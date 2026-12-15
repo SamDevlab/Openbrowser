@@ -15,6 +15,9 @@ class CefTextfield;
 
 namespace openbrowser::desktop {
 
+// Applies saved desktop appearance before tabs are restored and after changes.
+void ApplyAuraPreferences(const core::BrowserSettings& settings);
+
 class SettingsPanel final {
 public:
     using SettingsChangedCallback = std::function<void(const core::BrowserSettings&)>;
@@ -42,6 +45,7 @@ private:
         CycleAccent,
         CycleSidebarState,
         CycleWallpaper,
+        CycleLanguage,
         ToggleNewTabShortcuts,
         ToggleNewTabContext,
         ToggleRestoreSession,
@@ -67,6 +71,7 @@ private:
     CefRefPtr<CefLabelButton> accent_button_;
     CefRefPtr<CefLabelButton> sidebar_state_button_;
     CefRefPtr<CefLabelButton> wallpaper_button_;
+    CefRefPtr<CefLabelButton> language_button_;
     CefRefPtr<CefLabelButton> shortcuts_button_;
     CefRefPtr<CefLabelButton> context_button_;
     CefRefPtr<CefLabelButton> restore_session_button_;

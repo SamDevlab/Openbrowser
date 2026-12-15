@@ -242,6 +242,12 @@ Locale DetectLocale(
     return ResolveLocale(system_locale);
 }
 
+Locale ResolveLanguagePreference(const std::string_view preference, const Locale system_locale) noexcept {
+    if (preference == "en-US") return Locale::EnUs;
+    if (preference == "pt-BR") return Locale::PtBr;
+    return system_locale;
+}
+
 std::span<const CatalogEntry> EnglishCatalog() noexcept {
     return kEnglishCatalog;
 }

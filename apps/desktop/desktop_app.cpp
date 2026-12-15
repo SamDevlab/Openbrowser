@@ -288,6 +288,7 @@ void DesktopApp::OnContextInitialized() {
 
     engine_ = new CefBrowserEngine(browser_host_);
     engine_->SetStorageRoot(storage_dir);
+    ApplyAuraPreferences(settings_manager_->Settings());
 
     capability_policy_ = std::make_unique<core::CapabilityPolicy>(
         core::CapabilityPolicy::CreateDefault());

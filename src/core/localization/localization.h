@@ -47,6 +47,10 @@ struct CatalogIssue {
     std::span<const std::string_view> preferred_languages,
     std::string_view system_locale);
 
+// Explicit preferences override the platform locale. Unknown preferences use
+// the system locale, matching the settings default.
+[[nodiscard]] Locale ResolveLanguagePreference(std::string_view preference, Locale system_locale) noexcept;
+
 [[nodiscard]] std::span<const CatalogEntry> EnglishCatalog() noexcept;
 [[nodiscard]] std::span<const CatalogEntry> PortugueseBrazilCatalog() noexcept;
 [[nodiscard]] std::span<const CatalogEntry> CatalogFor(Locale locale) noexcept;
