@@ -56,6 +56,41 @@ Use separate workload definitions for startup, session restoration and tab
 creation. The experimental renderer does not provide equivalent browser
 features, so its results cannot establish a CEF speed or memory advantage.
 
+On Windows, `scripts/benchmark_cef_windows.py` uses the performance harness
+and an isolated profile with loopback fixtures. Use Python 3.11 or later.
+
+~~~powershell
+py -3.11 -B scripts/benchmark_cef_windows.py --executable <openbrowser.exe> --work-dir <local-directory> --output <report.json> --runs 5
+~~~
+
+The benchmark observes a visible top-level window and persisted history. Builds
+with performance instrumentation also report startup, tab creation and session
+restore events. Background tabs may remain dormant until activated. Profiles
+are retained in the specified work directory. The optional
+`--allow-forced-cleanup` mode permits noninteractive hosts and records an
+unclean shutdown when a window cannot be closed. Such runs cannot qualify
+visible startup or clean shutdown.
+
+The [CEF 152 Windows sample](benchmarks/cef152-windows.json) contains three
+startup and three seeded three-tab restore runs. The binary came from
+[Windows Package run 49430594493](https://github.com/SamDevlab/Openbrowser/actions/runs/49430594493)
+at PR head `425b11b5bc20afee8940955df990e0420d28f7c4`, whose source tree
+matches the #134 merge. All six shutdowns were clean. Median first-window
+time was 1,666 ms for startup and 1,168 ms for restore. Median active-history
+commit time during restore was 1,382 ms. The build lacked application event
+instrumentation. These small samples used uncontrolled host load and cannot
+establish a release budget or a comparison with the independent renderer.
+
+The [instrumented sample](benchmarks/cef152-instrumented-windows.json) uses
+the Windows package from [run 49420865344](https://github.com/SamDevlab/Openbrowser/actions/runs/49420865344)
+at historical #142 head `0556985abae365ca081f2771a9a8b0d4fc770630`.
+Three startup and three restore runs shut down cleanly. Median startup
+first-window time was 1,424 ms and median active-history commit on restore
+was 1,306 ms. The first startup took 13,367 ms, illustrating the variance.
+Application startup, tab creation and session-restored events were recorded.
+Render-complete events were unavailable. Background tabs may remain dormant.
+The sample includes uncontrolled host load and is not a release budget.
+
 ## Restore scheduling
 
 `RestoreScheduler` dispatches a bounded number of session records through
