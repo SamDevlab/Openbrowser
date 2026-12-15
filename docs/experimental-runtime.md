@@ -21,7 +21,7 @@ The script is explicitly supplied and is never loaded from HTML.
 
 The experiment pins QuickJS-NG to an immutable archive and verifies its
 SHA-256. Its MIT license and copyright notices are in the upstream
-[license](https://github.com/quickjs-ng/quickjs/blob/d7215b0ad3fc2c562e8317fd9bca058fd4863804/LICENSE).
+[license](../third_party/quickjs-ng-LICENSE.txt).
 The [embedding API](https://quickjs-ng.github.io/quickjs/developer-guide/intro/)
 provides memory limits, stack limits, interrupts and pending jobs. The engine
 supports modern ECMAScript, but this project has not run a full Test262 suite.
