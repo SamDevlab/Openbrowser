@@ -469,6 +469,45 @@ void TestSettingsPersistenceAndConsumption() {
     sm.SetRestoreSessionOnStartup(false);
     sm.SetDownloadsDirectory("C:/Downloads/Custom");
 
+    for (const char* preference : {"system", "en-US", "pt-BR"}) {
+        auto updated = sm.Settings();
+        updated.language_preference = preference;
+        sm.UpdateSettings(std::move(updated));
+        const auto exported = sm.Serialize();
+        Require(exported.find(std::string("\"language_preference\": \"") + preference + "\"") != std::string::npos,
+                "Settings export includes the canonical language preference");
+        SettingsManager round_trip;
+        Require(round_trip.Deserialize(exported) && round_trip.Settings().language_preference == preference,
+                "Language preference survives settings serialization");
+    }
+    auto invalid = sm.Settings();
+    invalid.language_preference = "private\"value";
+    sm.UpdateSettings(std::move(invalid));
+    Require(sm.Settings().language_preference == "system" &&
+            sm.Serialize().find("private") == std::string::npos,
+            "Invalid language preferences are removed before export");
+    auto legacy = sm.Serialize();
+    const auto language_field = legacy.find("  \"language_preference\": \"system\",\n");
+    Require(language_field != std::string::npos, "Serialized language field exists");
+    if (language_field != std::string::npos) {
+        legacy.erase(language_field, std::string("  \"language_preference\": \"system\",\n").size());
+        SettingsManager legacy_settings;
+        Require(legacy_settings.Deserialize(legacy) && legacy_settings.Settings().language_preference == "system",
+                "Older settings default to the system language");
+    }
+    auto malformed = sm.Serialize();
+    const auto canonical = malformed.find("\"language_preference\": \"system\"");
+    if (canonical != std::string::npos) {
+        malformed.replace(canonical, std::string("\"language_preference\": \"system\"").size(),
+                          "\"language_preference\": \"unknown\"");
+        SettingsManager invalid_settings;
+        Require(invalid_settings.Deserialize(malformed) && invalid_settings.Settings().language_preference == "system",
+                "Unknown stored language preferences fall back to system");
+    }
+    auto portuguese = sm.Settings();
+    portuguese.language_preference = "pt-BR";
+    sm.UpdateSettings(std::move(portuguese));
+
     const auto resolved = navigation::ResolveAddressInput("search query", {
         .name = sm.Settings().search_provider_name,
         .search_url_template = sm.Settings().search_url_template,
@@ -482,6 +521,7 @@ void TestSettingsPersistenceAndConsumption() {
     Require(reloaded.Settings().home_page_url == "https://news.ycombinator.com", "Home page persisted");
     Require(!reloaded.Settings().restore_session_on_startup, "Restore session setting persisted");
     Require(reloaded.Settings().downloads_directory == "C:/Downloads/Custom", "Downloads dir persisted");
+    Require(reloaded.Settings().language_preference == "pt-BR", "Language preference persisted to disk");
 
     std::filesystem::remove(set_path, ec);
 }
