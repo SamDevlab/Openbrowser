@@ -1,4 +1,8 @@
 #include "command_palette_overlay.h"
+#include "auxiliary_localization.h"
+
+#include <algorithm>
+#include <utility>
 
 #include "include/views/cef_box_layout.h"
 #include "include/views/cef_label_button.h"
@@ -76,7 +80,8 @@ CommandPaletteOverlay::CommandPaletteOverlay(
 
     search_delegate_ = new QueryFieldDelegate(*this);
     search_field_ = CefTextfield::CreateTextfield(search_delegate_);
-    search_field_->SetPlaceholderText("Type a command or search action (e.g. 'network', 'tab', 'focus')...");
+    search_field_->SetPlaceholderText(AuxiliaryText(locale_, "aux.palette.search"));
+    search_field_->SetAccessibleName(AuxiliaryText(locale_, "aux.palette.search"));
     container_->AddChildView(search_field_);
 
     results_panel_ = CefPanel::CreatePanel(nullptr);
@@ -117,6 +122,17 @@ void CommandPaletteOverlay::ToggleVisibility() {
     SetVisible(!IsVisible());
 }
 
+void CommandPaletteOverlay::SetLocale(const core::localization::Locale locale) {
+    CEF_REQUIRE_UI_THREAD();
+    if (locale_ == locale) return;
+    locale_ = locale;
+    if (search_field_) {
+        search_field_->SetPlaceholderText(AuxiliaryText(locale_, "aux.palette.search"));
+        search_field_->SetAccessibleName(AuxiliaryText(locale_, "aux.palette.search"));
+    }
+    RebuildResultsView();
+}
+
 void CommandPaletteOverlay::SetQuery(const std::string& query) {
     current_query_ = query;
     RebuildResultsView();
@@ -144,11 +160,32 @@ void CommandPaletteOverlay::RebuildResultsView() {
     results_panel_->RemoveAllChildViews();
     result_delegates_.clear();
 
-    current_results_ = palette_.Search(current_query_);
+    // Search translated titles and descriptions as well as the canonical action text.
+    core::ActionRegistry localized_registry;
+    for (auto action : action_registry_.ListActions()) {
+        static_cast<void>(localized_registry.RegisterAction(LocalizeAction(locale_, std::move(action))));
+    }
+    const core::CommandPalette localized_palette(localized_registry);
+    current_results_ = localized_palette.Search(current_query_);
+    for (auto match : palette_.Search(current_query_)) {
+        const auto existing = std::find_if(current_results_.begin(), current_results_.end(),
+            [&match](const auto& item) { return item.action.id == match.action.id; });
+        if (existing == current_results_.end()) {
+            match.action = LocalizeAction(locale_, std::move(match.action));
+            current_results_.push_back(std::move(match));
+        } else {
+            existing->score = std::max(existing->score, match.score);
+        }
+    }
+    std::sort(current_results_.begin(), current_results_.end(), [](const auto& a, const auto& b) {
+        if (a.score != b.score) return a.score > b.score;
+        if (a.action.title != b.action.title) return a.action.title < b.action.title;
+        return a.action.id < b.action.id;
+    });
     const std::size_t max_items = std::min<std::size_t>(current_results_.size(), 6);
     for (std::size_t i = 0; i < max_items; ++i) {
         const auto& res = current_results_[i];
-        std::string label = "[" + core::ActionCategoryToString(res.action.category) + "] " +
+        std::string label = "[" + AuxiliaryCategory(locale_, res.action.category) + "] " +
                             res.action.title + " - " + res.action.description;
         if (!res.action.shortcut_hint.empty()) {
             label += " (" + res.action.shortcut_hint + ")";
@@ -158,6 +195,7 @@ void CommandPaletteOverlay::RebuildResultsView() {
         result_delegates_.push_back(delegate);
 
         auto btn = CefLabelButton::CreateLabelButton(delegate, label);
+        btn->SetAccessibleName(label);
         results_panel_->AddChildView(btn);
     }
 
