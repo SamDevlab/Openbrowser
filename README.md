@@ -233,7 +233,7 @@ Openbrowser is still experimental. Current limitations include:
 - hosted multi-device sync is not implemented;
 - BitTorrent / `magnet:` transfer support is not implemented;
 - Windows artifacts are integrity-checked with SHA-256 but are not yet documented as Authenticode-signed release binaries.
-- the user interface is available in English only; Brazilian Portuguese (pt-BR) is a planned first-class UI language (see [`docs/localization.md`](docs/localization.md));
+- English and Brazilian Portuguese (pt-BR) are first-class languages. Localization covers several browser surfaces, with remaining accessibility and visual qualification tracked in [`docs/localization.md`](docs/localization.md);
 - the pinned CEF/Chromium version lags the current stable engine release (see the engine currency notice above).
 
 ## Project structure
