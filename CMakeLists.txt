@@ -60,17 +60,40 @@ target_compile_features(openbrowser_network_trace PUBLIC cxx_std_20)
 target_include_directories(openbrowser_network_trace PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(openbrowser_network_trace PUBLIC Openbrowser::Core)
 
+# Isolated, deterministic rendering research prototype. It is deliberately not
+# linked into the desktop browser or production engine adapter.
+add_library(openbrowser_experimental_renderer
+    src/experimental_renderer/renderer.cpp
+)
+add_library(Openbrowser::ExperimentalRenderer ALIAS openbrowser_experimental_renderer)
+target_compile_features(openbrowser_experimental_renderer PUBLIC cxx_std_20)
+target_include_directories(openbrowser_experimental_renderer PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
+
+add_executable(openbrowser_render_demo src/experimental_renderer/main.cpp)
+target_link_libraries(openbrowser_render_demo PRIVATE Openbrowser::ExperimentalRenderer)
+
 if(MSVC)
     target_compile_options(openbrowser_core PRIVATE /W4 /permissive-)
     target_compile_options(openbrowser_network_trace PRIVATE /W4 /permissive-)
+    target_compile_options(openbrowser_experimental_renderer PRIVATE /W4 /permissive-)
+    target_compile_options(openbrowser_render_demo PRIVATE /W4 /permissive-)
 else()
     target_compile_options(openbrowser_core PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
     target_compile_options(openbrowser_network_trace PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
+    target_compile_options(openbrowser_experimental_renderer PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
+    target_compile_options(openbrowser_render_demo PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
 endif()
 
 if(OPENBROWSER_BUILD_TESTS)
     include(CTest)
     enable_testing()
+
+    add_executable(openbrowser_experimental_renderer_tests tests/experimental_renderer_tests.cpp)
+    target_link_libraries(openbrowser_experimental_renderer_tests PRIVATE Openbrowser::ExperimentalRenderer)
+    target_compile_features(openbrowser_experimental_renderer_tests PRIVATE cxx_std_20)
+    target_compile_definitions(openbrowser_experimental_renderer_tests PRIVATE
+        OPENBROWSER_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME openbrowser.experimental_renderer COMMAND openbrowser_experimental_renderer_tests)
 
     add_executable(openbrowser_core_tests tests/core_tests.cpp)
     target_link_libraries(openbrowser_core_tests PRIVATE Openbrowser::Core)
