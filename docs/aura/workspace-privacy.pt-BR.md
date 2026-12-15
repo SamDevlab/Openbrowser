@@ -1,0 +1,11 @@
+# Aparência e privacidade dos espaços de trabalho
+
+As configurações oferecem um tema para o espaço de trabalho ativo. Inherit usa a aparência global. Focus usa a barra lateral compacta e a nova aba à meia-noite. Calm usa tema claro e barra lateral expandida. Contrast usa tema escuro com destaque rosa. Os temas também controlam os atalhos e as dicas da nova aba. A troca de espaço aplica o tema à barra lateral e às próximas aberturas da nova aba. Atualize uma nova aba existente para ver as mudanças.
+
+O registro de histórico pode ser desativado nas configurações. A retenção pode ser ilimitada ou de 7, 30, 90 ou 365 dias. A alteração da retenção remove entradas antigas, e cada visita verifica o prazo. Desativar o registro preserva o histórico existente. A Biblioteca mostra o histórico do espaço ativo. Os controles permitem limpar o histórico desse espaço ou de todos os espaços. A limpeza e a expiração substituem o arquivo de histórico e removem sua cópia de recuperação. Os controles de limpeza informam falhas de armazenamento. A exclusão de arquivos não garante apagamento seguro da mídia ou de cópias externas.
+
+Os detalhes de segurança do site mostram as permissões lembradas no espaço ativo. A redefinição remove as regras daquele site nesse espaço. Registros antigos sem espaço pertencem ao espaço padrão. Abas privadas não consultam nem salvam decisões de site lembradas. Espaços não padrão usam contextos de requisição e partições de armazenamento separados no CEF. Identificadores inválidos e falhas na criação da partição são rejeitados. Isso não oferece isolamento do sistema operacional nem proteção contra alterações locais hostis no sistema de arquivos.
+
+As origens HTTP e HTTPS normalizam maiúsculas no domínio, portas padrão e endereços IPv6. Autoridades malformadas, credenciais e domínios numéricos ambíguos são rejeitados. O analisador aceita domínios ASCII, incluindo punycode. Endereços IPv6 com notação IPv4 incorporada são rejeitados atualmente.
+
+A ação **Export sanitized privacy summary** na paleta de comandos grava `privacy_summary.json` no diretório de armazenamento configurado. O arquivo contém apenas configurações e contagens agregadas, incluindo a quantidade de sites do espaço ativo. Exclui URLs, títulos, nomes de espaços, caminhos, cabeçalhos e corpos de requisição. A ação fica indisponível no modo privado.

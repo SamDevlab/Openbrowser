@@ -84,10 +84,12 @@ private:
     void ToggleSettingsPanel();
     void ToggleProfile();
     void ApplySettings(const core::BrowserSettings& settings);
+    void ApplyWorkspaceAppearance();
     void SyncLocalData();
     void ToggleLiveTraceRecording();
     void ExportNetworkHar();      // M7.4
     void ExportNetworkObtrace(); // M7.4
+    [[nodiscard]] bool ExportPrivacySummary();
     void OpenNewTab();
     void CloseActiveTab();
     void ReopenClosedTab();
@@ -129,6 +131,7 @@ private:
     std::unique_ptr<core::SessionPrivacyOrchestrator> privacy_orchestrator_;
     std::filesystem::path session_file_path_;
     std::size_t next_tab_index_{1};
+    std::string appearance_workspace_id_;
 
     bool focus_chrome_active_{false};
     bool aura_sidebar_visible_before_focus_{false};

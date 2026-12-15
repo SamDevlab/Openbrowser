@@ -1,5 +1,8 @@
 #include "desktop_app.h"
 #include "system_ui_language.h"
+#include "core/settings/aura_preferences.h"
+#include "core/settings/privacy_diagnostics.h"
+#include "core/storage/atomic_file_store.h"
 
 #include "core/navigation/internal_urls.h"
 #include "core/session/session_persistence.h"
@@ -277,6 +280,8 @@ void DesktopApp::OnContextInitialized() {
     const auto history_path = storage_dir / "history.json";
     static_cast<void>(history_manager_->LoadFromFile(history_path));
     history_manager_->SetAutoSavePath(history_path);
+    static_cast<void>(history_manager_->ConfigureRetention(settings_manager_->Settings().history_recording_enabled,
+        settings_manager_->Settings().history_retention_days));
 
     // 4. BookmarkManager
     bookmark_manager_ = std::make_unique<core::BookmarkManager>();
@@ -470,6 +475,15 @@ void DesktopApp::OnContextInitialized() {
         },
     }));
 
+    static_cast<void>(action_registry_->RegisterAction({
+        .id = "privacy.export_summary",
+        .title = "Export sanitized privacy summary",
+        .description = "Save local aggregate privacy settings without URLs or workspace names",
+        .category = core::ActionCategory::Privacy,
+        .shortcut_hint = "",
+        .handler = [this]() { return ExportPrivacySummary(); },
+    }));
+
     network_trace_ = std::make_unique<devtools::network::NetworkTraceBuffer>();
     engine_->SetNetworkObservationSink(network_trace_.get());
 
@@ -559,7 +573,7 @@ void DesktopApp::OnContextInitialized() {
         *settings_manager_,
         [this](const core::BrowserSettings& settings) {
             ApplySettings(settings);
-        });
+        }, workspace_manager_.get());
     chrome_->View()->AddChildView(settings_panel_->View());
 
     library_panel_ = std::make_unique<LibraryPanel>(
@@ -614,6 +628,7 @@ void DesktopApp::OnContextInitialized() {
         [this]() { ToggleSettingsPanel(); },
         [this]() { ToggleNetworkLab(); },
         [this]() { ToggleCommandPalette(); });
+    ApplyWorkspaceAppearance();
 
     action_registry_->RegisterAction({
         .id = "navigation.new_tab",
@@ -896,6 +911,10 @@ void DesktopApp::ShutdownRuntime() {
 
 void DesktopApp::OnBrowserSessionChanged(const core::BrowserSession& session) {
     CEF_REQUIRE_UI_THREAD();
+    if (workspace_manager_ && appearance_workspace_id_ != workspace_manager_->ActiveWorkspaceId()) {
+        ApplyWorkspaceAppearance();
+        if (settings_panel_) settings_panel_->RefreshFromSettings();
+    }
     if (session_history_bridge_) {
         session_history_bridge_->OnBrowserSessionChanged(session);
     }
@@ -1012,6 +1031,7 @@ void DesktopApp::CycleWorkspace() {
     if (tab_strip_) {
         static_cast<void>(tab_strip_->CycleWorkspace());
     }
+    ApplyWorkspaceAppearance();
     if (aura_sidebar_) {
         aura_sidebar_->Refresh();
     }
@@ -1022,6 +1042,7 @@ void DesktopApp::SelectWorkspace(const std::string& workspace_id) {
     if (tab_strip_) {
         static_cast<void>(tab_strip_->SelectWorkspace(workspace_id));
     }
+    ApplyWorkspaceAppearance();
     if (aura_sidebar_) {
         aura_sidebar_->Refresh();
     }
@@ -1143,6 +1164,11 @@ void DesktopApp::ApplySettings(const core::BrowserSettings& settings) {
     const auto locale = core::localization::ResolveLanguagePreference(
         settings.language_preference, SystemUiLocale());
     if (tab_strip_) tab_strip_->SetLocale(locale);
+    ApplyWorkspaceAppearance();
+    if (history_manager_) {
+        static_cast<void>(history_manager_->ConfigureRetention(settings.history_recording_enabled,
+            settings.history_retention_days));
+    }
     if (chrome_) {
         chrome_->SetLocale(locale);
         chrome_->SetSearchProvider({
@@ -1157,6 +1183,26 @@ void DesktopApp::ApplySettings(const core::BrowserSettings& settings) {
             : (StorageDirectory() / "downloads");
         file_broker_->SetAllowedDirectory(downloads_dir);
     }
+}
+
+void DesktopApp::ApplyWorkspaceAppearance() {
+    CEF_REQUIRE_UI_THREAD();
+    if (!settings_manager_) return;
+    const core::Workspace* workspace = nullptr;
+    if (workspace_manager_) {
+        appearance_workspace_id_ = workspace_manager_->ActiveWorkspaceId();
+        workspace = workspace_manager_->FindWorkspace(appearance_workspace_id_);
+    }
+    const auto settings = core::ResolveAuraSettings(settings_manager_->Settings(), workspace);
+    if (!focus_chrome_active_) ApplyGlobalAuraSidebarState(settings.aura_sidebar_state);
+    if (engine_) engine_->SetNewTabAppearance({
+        .theme = settings.appearance_theme,
+        .accent = settings.appearance_accent,
+        .wallpaper = settings.new_tab_wallpaper,
+        .show_shortcuts = settings.new_tab_show_shortcuts,
+        .show_context = settings.new_tab_show_context,
+        .locale = core::localization::ResolveLanguagePreference(settings.language_preference, SystemUiLocale()),
+    });
 }
 
 void DesktopApp::ToggleProfile() {
@@ -1277,6 +1323,18 @@ std::string DesktopApp::StartupUrl() const {
     }
 
     return std::string(core::navigation::kNewTabUrl);
+}
+
+bool DesktopApp::ExportPrivacySummary() {
+    CEF_REQUIRE_UI_THREAD();
+    if (!settings_manager_ || !workspace_manager_ || !history_manager_ || !capability_policy_ ||
+        (engine_ && engine_->IsEphemeralMode()) ||
+        (profile_manager_ && profile_manager_->GetActiveProfile() && profile_manager_->GetActiveProfile()->IsEphemeral())) return false;
+    const auto& workspace = workspace_manager_->ActiveWorkspaceId();
+    const auto summary = core::BuildPrivacyDiagnostic(settings_manager_->Settings(),
+        workspace_manager_->ListWorkspaces().size(), history_manager_->TotalEntries(),
+        capability_policy_->ListWorkspaceOriginRules(workspace).size());
+    return core::storage::AtomicWriteFile(StorageDirectory() / "privacy_summary.json", summary, false).success;
 }
 
 void DesktopApp::ExportNetworkHar() {

@@ -60,6 +60,7 @@ private:
         RemoveHistory,
         RemoveBookmark,
         ClearHistory,
+        ClearWorkspaceHistory,
         Close,
     };
 
@@ -93,6 +94,7 @@ private:
     core::BrowserSession& session_;
     DataChangedCallback on_data_changed_;
     Section section_{Section::History};
+    std::string status_message_;
     std::shared_ptr<bool> alive_token_{std::make_shared<bool>(true)};
 
     CefRefPtr<CefPanel> panel_;

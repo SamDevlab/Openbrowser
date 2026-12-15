@@ -170,8 +170,12 @@ std::string TerminationReason(
 
 }  // namespace
 
-CefTabClient::CefTabClient(core::TabId tab_id, CefRefPtr<CefBrowserEngine> engine)
-    : tab_id_(std::move(tab_id)), engine_(std::move(engine)) {}
+CefTabClient::CefTabClient(core::TabId tab_id, CefRefPtr<CefBrowserEngine> engine,
+                           std::optional<core::WorkspaceId> workspace_id, const bool is_ephemeral)
+    : tab_id_(std::move(tab_id)), engine_(std::move(engine)),
+      capability_context_{.workspace_id = is_ephemeral ? std::optional<core::WorkspaceId>{} :
+                              std::optional<core::WorkspaceId>{workspace_id.value_or("default")},
+                          .private_session = is_ephemeral} {}
 
 CefRefPtr<CefDisplayHandler> CefTabClient::GetDisplayHandler() {
     return this;
@@ -416,7 +420,8 @@ bool CefTabClient::OnRequestMediaAccessPermission(
         caps.push_back(core::Capability::Camera);
     }
 
-    if (caps.empty() || policy == nullptr) {
+    const auto context = engine_->PermissionContextForTab(tab_id_, origin);
+    if (caps.empty() || policy == nullptr || !context) {
         if (callback) {
             callback->Cancel();
         }
@@ -426,7 +431,7 @@ bool CefTabClient::OnRequestMediaAccessPermission(
     bool all_allow = true;
     bool any_deny = false;
     for (const auto cap : caps) {
-        const auto decision = policy->Resolve(cap, {.origin = origin});
+        const auto decision = policy->Resolve(cap, *context);
         if (decision == core::CapabilityDecision::Deny) {
             any_deny = true;
             all_allow = false;
@@ -488,7 +493,8 @@ bool CefTabClient::OnShowPermissionPrompt(
         caps.push_back(core::Capability::ClipboardRead);
     }
 
-    if (caps.empty() || policy == nullptr) {
+    const auto context = engine_->PermissionContextForTab(tab_id_, origin);
+    if (caps.empty() || policy == nullptr || !context) {
         if (callback) {
             callback->Continue(CEF_PERMISSION_RESULT_DENY);
         }
@@ -498,7 +504,7 @@ bool CefTabClient::OnShowPermissionPrompt(
     bool all_allow = true;
     bool any_deny = false;
     for (const auto cap : caps) {
-        const auto decision = policy->Resolve(cap, {.origin = origin});
+        const auto decision = policy->Resolve(cap, *context);
         if (decision == core::CapabilityDecision::Deny) {
             any_deny = true;
             all_allow = false;
@@ -572,7 +578,7 @@ bool CefTabClient::OnBeforeBrowse(
 
     const std::string url = request ? request->GetURL().ToString() : std::string{};
     const auto* policy = engine_->Policy();
-    if (policy != nullptr && !policy->CanNavigate(url)) {
+    if (policy != nullptr && !policy->CanNavigate(url, capability_context_)) {
         if (frame && frame->IsMain()) {
             engine_->NotifyNavigationFailed(
                 tab_id_,
@@ -661,7 +667,7 @@ CefResourceRequestHandler::ReturnValue CefTabClient::OnBeforeResourceLoad(
     const EndpointInfo ep = ParseEndpoint(url);
 
     const auto* policy = engine_->Policy();
-    if (policy != nullptr && !policy->CanLoadResource(url, initiator)) {
+    if (policy != nullptr && !policy->CanLoadResource(url, initiator, capability_context_)) {
         if (auto* dec_log = engine_->DecisionLog()) {
             dec_log->AddDecision({
                 .request_id = request_id,

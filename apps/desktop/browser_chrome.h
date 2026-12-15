@@ -148,6 +148,7 @@ private:
     bool private_mode_{false};
     core::localization::Locale locale_{core::localization::Locale::EnUs};
     std::string current_origin_;
+    std::string current_workspace_id_{"default"};
     core::navigation::SearchProvider search_provider_;
 };
 

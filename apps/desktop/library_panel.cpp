@@ -232,7 +232,9 @@ void LibraryPanel::HandleAction(const Action& action) {
             return;
 
         case ActionKind::RemoveHistory:
-            if (!IsPrivateContext() && history_manager_.RemoveEntry(action.value)) {
+            if (!IsPrivateContext()) {
+                status_message_ = history_manager_.RemoveEntry(action.value) ? "History entry removed" :
+                    "History entry could not be fully removed";
                 NotifyDataChanged();
                 RebuildBody();
             }
@@ -247,7 +249,17 @@ void LibraryPanel::HandleAction(const Action& action) {
 
         case ActionKind::ClearHistory:
             if (!IsPrivateContext()) {
-                history_manager_.ClearHistory();
+                status_message_ = history_manager_.ClearHistoryData() ? "History cleared" :
+                    "History could not be fully cleared from disk";
+                NotifyDataChanged();
+                RebuildBody();
+            }
+            return;
+
+        case ActionKind::ClearWorkspaceHistory:
+            if (!IsPrivateContext()) {
+                status_message_ = history_manager_.ClearHistoryData(CurrentWorkspaceId()) ? PanelText("panel.library.workspace_cleared") :
+                    PanelText("panel.library.workspace_clear_failed");
                 NotifyDataChanged();
                 RebuildBody();
             }
@@ -296,15 +308,14 @@ void LibraryPanel::AddHistoryRows() {
         return;
     }
 
-    const auto entries = history_manager_.ListHistory(kHistoryLimit);
+    if (!status_message_.empty()) body_->AddChildView(MakeLabel(status_message_, body_delegates_));
+
+    const auto entries = history_manager_.ListWorkspaceHistory(CurrentWorkspaceId(), kHistoryLimit);
     if (entries.empty()) {
         body_->AddChildView(MakeLabel(PanelText("panel.library.empty_history"), body_delegates_));
-        return;
+    } else {
+        body_->AddChildView(MakeLabel(PanelText("panel.library.recent_history"), body_delegates_));
     }
-
-    body_->AddChildView(MakeLabel(
-        PanelText("panel.library.recent_history"), body_delegates_));
-
     for (const auto& entry : entries) {
         CefRefPtr<CefPanel> row = CreateRow();
         CefRefPtr<CefBoxLayout> row_layout = row->GetLayout()->AsBoxLayout();
@@ -334,8 +345,12 @@ void LibraryPanel::AddHistoryRows() {
 
     CefRefPtr<CefLabelButton> clear = MakeActionButton(
         {ActionKind::ClearHistory, {}}, PanelText("panel.library.clear_history"), body_delegates_);
+    auto clear_workspace = MakeActionButton({ActionKind::ClearWorkspaceHistory, {}},
+        PanelText("panel.library.clear_workspace_history"), body_delegates_);
+    body_->AddChildView(clear_workspace);
     body_->AddChildView(clear);
     if (body_layout_) {
+        body_layout_->SetFlexForView(clear_workspace, 0);
         body_layout_->SetFlexForView(clear, 0);
     }
 }

@@ -142,6 +142,8 @@ public:
         bool remember_for_origin);
 
     [[nodiscard]] std::optional<core::PermissionPrompt> FindPromptForTab(const core::TabId& tab_id) const;
+    [[nodiscard]] std::optional<core::CapabilityContext> PermissionContextForTab(
+        const core::TabId& tab_id, const std::string& origin) const;
 
     void NotifyBrowserCreated(const core::TabId& tab_id, CefRefPtr<CefBrowser> browser);
     void NotifyBrowserBeforeClose(const core::TabId& tab_id);
@@ -209,6 +211,8 @@ private:
         std::optional<std::string> queued_navigation;
         bool browser_created{false};
         bool closing{false};
+        core::WorkspaceId workspace_id{"default"};
+        bool is_ephemeral{false};
     };
 
     using SurfaceMap = std::unordered_map<core::TabId, Surface>;

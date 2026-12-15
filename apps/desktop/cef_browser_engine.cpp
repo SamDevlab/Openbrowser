@@ -143,6 +143,7 @@ CefRefPtr<CefRequestContext> CefBrowserEngine::GetOrCreateRequestContext(
     if (!workspace_id.has_value() || workspace_id->empty() || *workspace_id == "default") {
         return nullptr;
     }
+    if (!core::IsValidWorkspaceId(*workspace_id)) return nullptr;
 
     const auto it = workspace_contexts_.find(*workspace_id);
     if (it != workspace_contexts_.end() && it->second) {
@@ -154,6 +155,7 @@ CefRefPtr<CefRequestContext> CefBrowserEngine::GetOrCreateRequestContext(
         const auto partition_path = storage_root_ / "workspaces" / *workspace_id;
         std::error_code ec;
         std::filesystem::create_directories(partition_path, ec);
+        if (ec) return nullptr;
         CefString(&settings.cache_path).FromString(partition_path.string());
         settings.persist_session_cookies = 1;
     }
@@ -172,12 +174,20 @@ void CefBrowserEngine::CreateTab(const core::Tab& tab) {
     if (!browser_host_ || tab.id.empty() || tab.url.empty() || FindSurface(tab.id) != surfaces_.end()) {
         return;
     }
+    if (!tab.is_ephemeral && tab.workspace_id && !tab.workspace_id->empty() && !core::IsValidWorkspaceId(*tab.workspace_id)) {
+        NotifyNavigationFailed(tab.id, tab.url, -1, "Invalid workspace identifier");
+        return;
+    }
 
     CefRefPtr<CefBrowserEngine> self(this);
-    CefRefPtr<CefTabClient> client(new CefTabClient(tab.id, self));
+    CefRefPtr<CefTabClient> client(new CefTabClient(tab.id, self, tab.workspace_id, tab.is_ephemeral));
     CefBrowserSettings browser_settings;
     CefRefPtr<CefRequestContext> request_context = GetOrCreateRequestContext(
         tab.workspace_id, tab.is_ephemeral);
+    if ((tab.is_ephemeral || (tab.workspace_id && !tab.workspace_id->empty() && *tab.workspace_id != "default")) && !request_context) {
+        NotifyNavigationFailed(tab.id, tab.url, -1, "Workspace storage unavailable");
+        return;
+    }
     CefRefPtr<CefBrowserView> view = CefBrowserView::CreateBrowserView(
         client,
         tab.url,
@@ -201,6 +211,8 @@ void CefBrowserEngine::CreateTab(const core::Tab& tab) {
             .queued_navigation = std::nullopt,
             .browser_created = false,
             .closing = false,
+            .workspace_id = tab.workspace_id.value_or("default"),
+            .is_ephemeral = tab.is_ephemeral,
         });
 
     if (!inserted) {
@@ -541,12 +553,13 @@ void CefBrowserEngine::RespondToPermission(
 
     if (remember_for_origin) {
         auto* policy = MutablePolicy();
-        if (policy != nullptr) {
+        const auto context = PermissionContextForTab(prompt.info.tab_id, prompt.info.origin);
+        if (policy != nullptr && context && context->workspace_id && context->origin) {
             const auto decision = (response == core::PermissionResponse::Allow)
                 ? core::CapabilityDecision::Allow
                 : core::CapabilityDecision::Deny;
             for (const auto cap : prompt.info.capabilities) {
-                policy->SetOrigin(prompt.info.origin, cap, decision);
+                policy->SetWorkspaceOrigin(*context->workspace_id, *context->origin, cap, decision);
             }
         }
     }
@@ -582,6 +595,22 @@ std::optional<core::PermissionPrompt> CefBrowserEngine::FindPromptForTab(
         }
     }
     return std::nullopt;
+}
+
+std::optional<core::CapabilityContext> CefBrowserEngine::PermissionContextForTab(
+    const core::TabId& tab_id, const std::string& origin) const {
+    const auto surface = FindSurface(tab_id);
+    if (surface == surfaces_.end() || surface->second.closing) return std::nullopt;
+    const auto normalized_origin = core::CapabilityPolicy::ExtractOrigin(origin);
+    if (!normalized_origin) return std::nullopt;
+    core::CapabilityContext context;
+    context.private_session = surface->second.is_ephemeral;
+    // Private tabs never inherit remembered site decisions.
+    if (!surface->second.is_ephemeral) {
+        context.workspace_id = surface->second.workspace_id.empty() ? "default" : surface->second.workspace_id;
+        context.origin = normalized_origin;
+    }
+    return context;
 }
 
 void CefBrowserEngine::NotifyBrowserCreated(

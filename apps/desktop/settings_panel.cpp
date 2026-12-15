@@ -5,6 +5,8 @@
 #include "panel_localization.h"
 #include "system_ui_language.h"
 #include "core/navigation/internal_urls.h"
+#include "core/settings/aura_preferences.h"
+#include "core/workspaces/workspace_manager.h"
 
 #include "include/views/cef_box_layout.h"
 #include "include/views/cef_label_button.h"
@@ -54,6 +56,8 @@ std::string DisplayValue(const Locale locale, std::string value) {
     for (const auto item : known) {
         if (value == item) return Translate(locale, "settings.value." + value);
     }
+    if (value == "inherit" || value == "focus" || value == "calm" || value == "contrast")
+        return Translate(locale, "settings.value." + value);
     if (value == "off") return Translate(locale, "settings.value.off");
     if (!value.empty()) {
         value.front() = static_cast<char>(std::toupper(static_cast<unsigned char>(value.front())));
@@ -127,8 +131,10 @@ private:
 
 SettingsPanel::SettingsPanel(
     core::SettingsManager& settings_manager,
-    SettingsChangedCallback on_settings_changed)
+    SettingsChangedCallback on_settings_changed,
+    core::WorkspaceManager* workspace_manager)
     : settings_manager_(settings_manager),
+      workspace_manager_(workspace_manager),
       on_settings_changed_(std::move(on_settings_changed)) {
     panel_ = CefPanel::CreatePanel(nullptr);
     CefBoxLayoutSettings panel_settings{};
@@ -189,6 +195,12 @@ SettingsPanel::SettingsPanel(
     panel_->AddChildView(appearance_row);
     layout_->SetFlexForView(appearance_row, 0);
 
+    workspace_pack_button_ = make_button(Action::CycleWorkspacePack, "");
+    workspace_pack_button_->SetTooltipText("");
+    workspace_pack_button_->SetEnabled(workspace_manager_ != nullptr);
+    panel_->AddChildView(workspace_pack_button_);
+    layout_->SetFlexForView(workspace_pack_button_, 0);
+
     CefRefPtr<CefPanel> new_tab_row = CreateRow();
     CefRefPtr<CefBoxLayout> new_tab_layout = new_tab_row->GetLayout()->AsBoxLayout();
     wallpaper_button_ = make_button(Action::CycleWallpaper, "Wallpaper: Aura");
@@ -216,6 +228,14 @@ SettingsPanel::SettingsPanel(
     restore_session_button_ = make_button(Action::ToggleRestoreSession, "Restore previous session: On");
     panel_->AddChildView(restore_session_button_);
     layout_->SetFlexForView(restore_session_button_, 0);
+    history_recording_button_ = make_button(Action::ToggleHistoryRecording, "");
+    history_retention_button_ = make_button(Action::CycleHistoryRetention, "");
+    history_recording_button_->SetTooltipText("");
+    history_retention_button_->SetTooltipText("");
+    panel_->AddChildView(history_recording_button_);
+    panel_->AddChildView(history_retention_button_);
+    layout_->SetFlexForView(history_recording_button_, 0);
+    layout_->SetFlexForView(history_retention_button_, 0);
 
     CefRefPtr<CefPanel> home_row = CreateRow();
     CefRefPtr<CefBoxLayout> home_layout = home_row->GetLayout()->AsBoxLayout();
@@ -289,6 +309,8 @@ SettingsPanel::SettingsPanel(
 
     RefreshFromSettings();
     SetStatus("settings.stored");
+    ApplyAuraPreferences(core::ResolveAuraSettings(settings_manager_.Settings(), workspace_manager_
+        ? workspace_manager_->FindWorkspace(workspace_manager_->ActiveWorkspaceId()) : nullptr));
     panel_->SetVisible(false);
 }
 
@@ -352,6 +374,20 @@ void SettingsPanel::RefreshFromSettings() {
     if (sidebar_state_button_) {
         sidebar_state_button_->SetText(SettingValue(locale, "settings.sidebar", DisplayValue(locale, settings.aura_sidebar_state)));
     }
+    if (workspace_pack_button_) workspace_pack_button_->SetTooltipText(Translate(locale, "settings.workspace_pack_hint"));
+    if (history_recording_button_) history_recording_button_->SetTooltipText(Translate(locale, "settings.history_recording_hint"));
+    if (history_retention_button_) history_retention_button_->SetTooltipText(Translate(locale, "settings.history_retention_hint"));
+    if (workspace_pack_button_ && workspace_manager_) {
+        const auto* workspace = workspace_manager_->FindWorkspace(workspace_manager_->ActiveWorkspaceId());
+        workspace_pack_button_->SetText(workspace ? SettingValue(locale, "settings.workspace_pack", DisplayValue(locale, workspace->aura_theme_pack))
+                                                 : Translate(locale, "settings.workspace_pack_unavailable"));
+    }
+    if (history_recording_button_)
+        history_recording_button_->SetText(SettingValue(locale, "settings.history_recording", Translate(locale, settings.history_recording_enabled ? "settings.value.on" : "settings.value.off")));
+    if (history_retention_button_)
+        history_retention_button_->SetText(settings.history_retention_days
+            ? SettingValue(locale, "settings.history_retention", std::to_string(settings.history_retention_days) + " " + Translate(locale, "settings.days"))
+            : SettingValue(locale, "settings.history_retention", Translate(locale, "settings.unlimited")));
     if (wallpaper_button_) {
         wallpaper_button_->SetText(SettingValue(locale, "settings.wallpaper", DisplayValue(locale, settings.new_tab_wallpaper)));
     }
@@ -388,6 +424,33 @@ void SettingsPanel::HandleAction(const Action action) {
     CEF_REQUIRE_UI_THREAD();
 
     switch (action) {
+        case Action::CycleWorkspacePack: {
+            if (!workspace_manager_) return;
+            const auto& id = workspace_manager_->ActiveWorkspaceId();
+            const auto* workspace = workspace_manager_->FindWorkspace(id);
+            if (!workspace || !workspace_manager_->SetAuraThemePack(id, CycleValue(workspace->aura_theme_pack,
+                {"inherit", "focus", "calm", "contrast"}))) {
+                SetStatus("settings.workspace_pack_failed");
+                return;
+            }
+            NotifySettingsChanged("settings.workspace_pack_saved");
+            return;
+        }
+        case Action::ToggleHistoryRecording: {
+            auto updated = settings_manager_.Settings();
+            updated.history_recording_enabled = !updated.history_recording_enabled;
+            settings_manager_.UpdateSettings(std::move(updated));
+            NotifySettingsChanged("settings.history_recording_saved");
+            return;
+        }
+        case Action::CycleHistoryRetention: {
+            auto updated = settings_manager_.Settings();
+            const auto days = updated.history_retention_days;
+            updated.history_retention_days = days == 0 ? 7 : days == 7 ? 30 : days == 30 ? 90 : days == 90 ? 365 : 0;
+            settings_manager_.UpdateSettings(std::move(updated));
+            NotifySettingsChanged("settings.history_retention_saved");
+            return;
+        }
         case Action::CycleTheme: {
             auto updated = settings_manager_.Settings();
             updated.appearance_theme = CycleValue(updated.appearance_theme, {"dark", "light", "system"});
@@ -494,7 +557,8 @@ void SettingsPanel::HandleAction(const Action action) {
 
 void SettingsPanel::NotifySettingsChanged(const char* status_text) {
     RefreshFromSettings();
-    ApplyAuraPreferences(settings_manager_.Settings());
+    ApplyAuraPreferences(core::ResolveAuraSettings(settings_manager_.Settings(), workspace_manager_
+        ? workspace_manager_->FindWorkspace(workspace_manager_->ActiveWorkspaceId()) : nullptr));
     SetStatus(status_text);
     if (on_settings_changed_) {
         on_settings_changed_(settings_manager_.Settings());

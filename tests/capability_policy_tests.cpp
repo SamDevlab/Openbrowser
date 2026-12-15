@@ -22,11 +22,21 @@ void TestSchemeAndOriginExtraction() {
     Require(CapabilityPolicy::ExtractScheme("about:blank") == std::optional<std::string>{"about"}, "about scheme");
     Require(CapabilityPolicy::ExtractScheme("javascript:alert(1)") == std::optional<std::string>{"javascript"}, "javascript scheme");
     Require(!CapabilityPolicy::ExtractScheme("not_a_url").has_value(), "invalid url scheme fails");
+    Require(CapabilityPolicy::ExtractScheme("javascript:foo://bar") == std::optional<std::string>{"javascript"},
+        "Scheme uses the first colon");
+    Require(!CapabilityPolicy::ExtractScheme("1http://example.com"), "Invalid scheme rejected");
 
     Require(CapabilityPolicy::ExtractOrigin("https://example.com/path/to/page") == std::optional<std::string>{"https://example.com"}, "extract https origin");
     Require(CapabilityPolicy::ExtractOrigin("http://localhost:8080/api?query=1") == std::optional<std::string>{"http://localhost:8080"}, "extract origin with port");
     Require(CapabilityPolicy::ExtractOrigin("HTTPS://SUB.DOMAIN.TEST:3000/") == std::optional<std::string>{"https://sub.domain.test:3000"}, "extract and lowercase origin");
     Require(!CapabilityPolicy::ExtractOrigin("about:blank").has_value(), "about:blank has no hierarchical origin");
+    Require(CapabilityPolicy::ExtractOrigin("HTTPS://Example.COM:443/path") == std::optional<std::string>{"https://example.com"},
+        "default port normalized");
+    Require(CapabilityPolicy::ExtractOrigin("http://[::1]:80/") == std::optional<std::string>{"http://[0:0:0:0:0:0:0:1]"},
+        "IPv6 and default port normalized");
+    for (const auto* invalid : {"https://user@example.com", "https://example.com:0", "https://example.com:65536",
+            "https://example.com\\evil", "https:///path", "https://127.1", "https://0x7f000001", "https://[1:::2]", "https://bad..test"})
+        Require(!CapabilityPolicy::ExtractOrigin(invalid), std::string("Reject malformed origin ") + invalid);
 }
 
 void TestDefaultPolicyRules() {
@@ -56,6 +66,8 @@ void TestNavigationEnforcement() {
     Require(policy.CanNavigate("about:blank"), "can navigate to about:blank");
     Require(!policy.CanNavigate("javascript:alert(1)"), "cannot navigate to javascript: pseudo-scheme");
     Require(!policy.CanNavigate(""), "cannot navigate to empty URL");
+    Require(!policy.CanNavigate("https://user@example.com") && !policy.CanLoadResource("https://example.com:bad"),
+        "Malformed web authorities fail closed");
 
     // Block a specific origin
     policy.SetOrigin("https://malicious.test", Capability::PageNetwork, CapabilityDecision::Deny);

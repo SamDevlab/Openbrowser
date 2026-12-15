@@ -63,3 +63,6 @@
     {"panel.network.rule", "Regra"},
     {"panel.network.reused", "reutilizada"},
     {"panel.network.observed", "observado"},
+    {"panel.library.clear_workspace_history", "Limpar hist\xf3rico do espa\xe7o de trabalho"},
+    {"panel.library.workspace_cleared", "Hist\xf3rico do espa\xe7o de trabalho limpo"},
+    {"panel.library.workspace_clear_failed", "N\xe3o foi poss\xedvel limpar todo o hist\xf3rico do espa\xe7o de trabalho do disco"},
