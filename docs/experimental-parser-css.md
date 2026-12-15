@@ -38,7 +38,7 @@ Preserve any libFuzzer crash artifact as a regression seed and add a focused ass
 
 The optional `tests/experimental_renderer/lexbor_probe.cpp` adapts a fixed Lexbor document into the existing node vector. It tests attribute and text conversion and exposes the standards-based tree builder's inserted elements. Lexbor is Apache-2.0, C99 and provides a native C API. It offers a direct integration route for this C++ project and an HTML living-standard parser. A production adapter would still need source-offset handling, allocation and input budgets, namespace decisions and license review. The probe does not populate source spans. No dependency is bundled or selected by the build.
 
-The [html5ever](https://github.com/servo/html5ever) parser provides a standards-oriented Rust implementation under Apache-2.0/MIT licensing. Integrating it here would require a Rust toolchain and an FFI or tree-sink boundary with explicit ownership. Its tokenizer and tree-building coverage make it a useful comparison. Neither option has been benchmarked against this renderer on a representative corpus, so no performance ranking is established. [Lexbor](https://github.com/lexbor/lexbor) is the simpler candidate for a future native adapter trial. The existing parser remains the current bounded experiment.
+The [html5ever](https://github.com/servo/html5ever) parser provides a standards-oriented Rust implementation under Apache-2.0/MIT licensing. Integrating it here would require a Rust toolchain and an FFI or tree-sink boundary with explicit ownership. Its tokenizer and tree-building coverage make it a useful comparison. A Rust toolchain was unavailable for the local experiment, so no html5ever timing was measured. [Lexbor](https://github.com/lexbor/lexbor) is the simpler candidate for a future native adapter trial. The existing parser remains the current bounded experiment.
 
 To reproduce the Lexbor probe on a Unix-like host from the repository root, build the pinned release separately and link the probe against its static library.
 
@@ -46,6 +46,15 @@ To reproduce the Lexbor probe on a Unix-like host from the repository root, buil
 git clone --depth 1 --branch v2.7.0 https://github.com/lexbor/lexbor.git /tmp/lexbor-probe
 cmake -S /tmp/lexbor-probe -B /tmp/lexbor-build -DLEXBOR_BUILD_SHARED=OFF -DLEXBOR_BUILD_STATIC=ON -DCMAKE_BUILD_TYPE=Release
 cmake --build /tmp/lexbor-build --parallel 4
-c++ -std=c++20 -Isrc -I/tmp/lexbor-probe/source tests/experimental_renderer/lexbor_probe.cpp /tmp/lexbor-build/liblexbor_static.a -o /tmp/lexbor-adapter-probe
+c++ -O2 -std=c++20 -Isrc -I/tmp/lexbor-probe/source tests/experimental_renderer/lexbor_probe.cpp src/experimental_renderer/html_parser.cpp /tmp/lexbor-build/liblexbor_static.a -o /tmp/lexbor-adapter-probe
 /tmp/lexbor-adapter-probe
+/tmp/lexbor-adapter-probe --benchmark
 ```
+
+The [WSL GCC 13 sample](benchmarks/parser-wsl-gcc13.json) compares parsing and
+DOM construction for the same generated lists. Lexbor includes conversion to
+the local node representation and implied elements. The native parser also
+records source offsets and diagnostics. Seven alternating samples each average
+five iterations after a warmup. The workloads are synthetic and host load was
+uncontrolled. These timings cannot establish standards coverage or general
+performance superiority.
