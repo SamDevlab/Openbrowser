@@ -41,3 +41,9 @@ Material changes to engine choice, persistence authority, capability precedence,
 ## Language
 
 English is the canonical engineering language: code, comments, commit messages, issues, pull requests and technical documentation are written in English. English (en-US) and Brazilian Portuguese (pt-BR) are first-class product languages. User-facing text and translations follow [`docs/localization.md`](docs/localization.md).
+
+## Review and publication
+
+Use the issue and pull request templates to record scope, evidence and pending
+checks. Follow the [publication policy](docs/publication-policy.md) and
+[release process](docs/release-process.md) for release changes.
