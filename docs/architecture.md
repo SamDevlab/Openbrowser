@@ -1,5 +1,7 @@
 # Openbrowser architecture
 
+**English** | [Resumo em português](architecture.pt-BR.md)
+
 ## Goal
 
 Openbrowser must be able to adopt mature components without letting those components become the domain architecture. The renderer, sync backend, filter source, DNS implementation, compatibility harness, developer observability source or transfer engine may change; browser intent and policy must remain stable.

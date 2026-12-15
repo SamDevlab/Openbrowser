@@ -1,5 +1,7 @@
 # Implementation progress
 
+This file records historical milestones. See the [roadmap](roadmap.md) for current priorities and the distinction between released and in-development work.
+
 Openbrowser is pre-alpha. This file records short-lived implementation state while the first desktop shell is being brought up.
 
 ## M1 runtime integration

@@ -1,8 +1,12 @@
 # Contributing to Openbrowser
 
+**English** | [Português (Brasil)](CONTRIBUTING.pt-BR.md)
+
 Openbrowser is at architecture-bootstrap stage. Small changes that preserve explicit boundaries are preferred over broad feature additions that make later engine/provider replacement harder.
 
 ## Build and test
+
+See the [build guide](docs/building.md) for prerequisites, desktop setup and integrity checks.
 
 ```bash
 cmake -S . -B build -DOPENBROWSER_BUILD_TESTS=ON
@@ -33,3 +37,7 @@ Before merging a change, verify:
 ## Architecture decisions
 
 Material changes to engine choice, persistence authority, capability precedence, sync trust or process isolation should add or supersede an ADR under `docs/adr/`.
+
+## Language
+
+English is the canonical engineering language: code, comments, commit messages, issues, pull requests and technical documentation are written in English. English (en-US) and Brazilian Portuguese (pt-BR) are first-class product languages. User-facing text and translations follow [`docs/localization.md`](docs/localization.md).
