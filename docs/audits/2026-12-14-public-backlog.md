@@ -19,4 +19,4 @@ This documentation change addresses the guidance requested in #130. Its reportin
 
 ## New work
 
-#146 records a local-sync cursor contract gap. The current timestamp-only interface uses a strict comparison, and multiple records can share a timestamp. The issue asks for a deterministic incremental contract and restart tests. No additional issues were created solely to reach a target count.
+#146 records a local-sync cursor contract gap. The current timestamp-only interface uses a strict comparison, and multiple records can share a timestamp. The issue asks for a deterministic incremental contract and restart tests. The V2 work identified additional bounded follow-ups in #150–#156 for HTML tree comparisons, bidirectional shaping, promise rejections, document IPC, image fuzzing, expanded-string layout and permission accessibility. These complement the existing issues and do not imply that the experimental features are production-ready. The backlog was not inflated to reach a target count.
