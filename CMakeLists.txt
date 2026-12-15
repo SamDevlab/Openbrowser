@@ -144,6 +144,9 @@ if(OPENBROWSER_BUILD_TESTS)
     target_compile_definitions(openbrowser_rendering_v2_tests PRIVATE
         OPENBROWSER_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME openbrowser.rendering_v2 COMMAND openbrowser_rendering_v2_tests)
+    add_executable(openbrowser_experimental_parser_css_tests tests/experimental_parser_css_tests.cpp)
+    target_link_libraries(openbrowser_experimental_parser_css_tests PRIVATE Openbrowser::ExperimentalRenderer)
+    add_test(NAME openbrowser.experimental_parser_css COMMAND openbrowser_experimental_parser_css_tests)
 
     add_executable(openbrowser_core_tests tests/core_tests.cpp)
     target_link_libraries(openbrowser_core_tests PRIVATE Openbrowser::Core)
