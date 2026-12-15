@@ -11,6 +11,7 @@ add_library(openbrowser_core
     src/core/capabilities/capability_policy.cpp
     src/core/navigation/address_input.cpp
     src/core/session/browser_session.cpp
+    src/core/session/cache_eviction_policy.cpp
     src/core/session/session_privacy_orchestrator.cpp
     src/core/session/focus_session_controller.cpp
     src/core/session/session_persistence.cpp
@@ -39,6 +40,7 @@ add_library(openbrowser_core
     src/core/storage/json_helper.cpp
     src/core/settings/settings_manager.cpp
     src/core/localization/localization.cpp
+    src/core/localization/format.cpp
     src/core/ui/transient_panel_state.cpp
 )
 
@@ -207,6 +209,10 @@ if(OPENBROWSER_BUILD_TESTS)
     target_include_directories(openbrowser_tab_discard_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tests")
     target_compile_features(openbrowser_tab_discard_tests PRIVATE cxx_std_20)
 
+    add_executable(openbrowser_cache_eviction_tests tests/cache_eviction_tests.cpp)
+    target_link_libraries(openbrowser_cache_eviction_tests PRIVATE Openbrowser::Core)
+    target_compile_features(openbrowser_cache_eviction_tests PRIVATE cxx_std_20)
+
     add_executable(openbrowser_workspace_tests tests/workspace_tests.cpp)
     target_link_libraries(openbrowser_workspace_tests PRIVATE Openbrowser::Core)
     target_include_directories(openbrowser_workspace_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tests")
@@ -347,6 +353,13 @@ if(OPENBROWSER_BUILD_TESTS)
     target_link_libraries(openbrowser_localization_tests PRIVATE Openbrowser::Core)
     target_compile_features(openbrowser_localization_tests PRIVATE cxx_std_20)
 
+    add_executable(openbrowser_native_chrome_localization_tests tests/native_chrome_localization_tests.cpp)
+    target_link_libraries(openbrowser_native_chrome_localization_tests PRIVATE Openbrowser::Core)
+    target_compile_features(openbrowser_native_chrome_localization_tests PRIVATE cxx_std_20)
+    add_executable(openbrowser_auxiliary_localization_tests tests/auxiliary_localization_tests.cpp)
+    target_link_libraries(openbrowser_auxiliary_localization_tests PRIVATE Openbrowser::Core)
+    target_compile_features(openbrowser_auxiliary_localization_tests PRIVATE cxx_std_20)
+
     if(MSVC)
         target_compile_options(openbrowser_core_tests PRIVATE /W4 /permissive-)
         target_compile_options(openbrowser_session_reentrant_tests PRIVATE /W4 /permissive-)
@@ -360,6 +373,7 @@ if(OPENBROWSER_BUILD_TESTS)
         target_compile_options(openbrowser_capability_permission_tests PRIVATE /W4 /permissive-)
         target_compile_options(openbrowser_focus_sprint_tests PRIVATE /W4 /permissive-)
         target_compile_options(openbrowser_tab_discard_tests PRIVATE /W4 /permissive-)
+        target_compile_options(openbrowser_cache_eviction_tests PRIVATE /W4 /permissive-)
         target_compile_options(openbrowser_workspace_tests PRIVATE /W4 /permissive-)
         target_compile_options(openbrowser_transfer_tests PRIVATE /W4 /permissive-)
         target_compile_options(openbrowser_content_filter_tests PRIVATE /W4 /permissive-)
@@ -386,6 +400,7 @@ if(OPENBROWSER_BUILD_TESTS)
         target_compile_options(openbrowser_local_persistence_tests PRIVATE /W4 /permissive-)
         target_compile_options(openbrowser_transient_panel_state_tests PRIVATE /W4 /permissive-)
         target_compile_options(openbrowser_localization_tests PRIVATE /W4 /permissive-)
+        target_compile_options(openbrowser_native_chrome_localization_tests PRIVATE /W4 /permissive-)
     else()
         target_compile_options(openbrowser_core_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
         target_compile_options(openbrowser_session_reentrant_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
@@ -399,6 +414,7 @@ if(OPENBROWSER_BUILD_TESTS)
         target_compile_options(openbrowser_capability_permission_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
         target_compile_options(openbrowser_focus_sprint_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
         target_compile_options(openbrowser_tab_discard_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
+        target_compile_options(openbrowser_cache_eviction_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
         target_compile_options(openbrowser_workspace_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
         target_compile_options(openbrowser_transfer_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
         target_compile_options(openbrowser_content_filter_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
@@ -425,6 +441,7 @@ if(OPENBROWSER_BUILD_TESTS)
         target_compile_options(openbrowser_local_persistence_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
         target_compile_options(openbrowser_transient_panel_state_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
         target_compile_options(openbrowser_localization_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
+        target_compile_options(openbrowser_native_chrome_localization_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
     endif()
 
     add_test(NAME openbrowser.core COMMAND openbrowser_core_tests)
@@ -439,6 +456,7 @@ if(OPENBROWSER_BUILD_TESTS)
     add_test(NAME openbrowser.capability_permission COMMAND openbrowser_capability_permission_tests)
     add_test(NAME openbrowser.focus_sprint COMMAND openbrowser_focus_sprint_tests)
     add_test(NAME openbrowser.tab_discard COMMAND openbrowser_tab_discard_tests)
+    add_test(NAME openbrowser.cache_eviction COMMAND openbrowser_cache_eviction_tests)
     add_test(NAME openbrowser.workspace COMMAND openbrowser_workspace_tests)
     add_test(NAME openbrowser.transfers COMMAND openbrowser_transfer_tests)
     add_test(NAME openbrowser.content_filter COMMAND openbrowser_content_filter_tests)
@@ -470,6 +488,8 @@ if(OPENBROWSER_BUILD_TESTS)
     add_test(NAME openbrowser.local_persistence COMMAND openbrowser_local_persistence_tests)
     add_test(NAME openbrowser.transient_panel_state COMMAND openbrowser_transient_panel_state_tests)
     add_test(NAME openbrowser.localization COMMAND openbrowser_localization_tests)
+    add_test(NAME openbrowser.native_chrome_localization COMMAND openbrowser_native_chrome_localization_tests)
+    add_test(NAME openbrowser.auxiliary_localization COMMAND openbrowser_auxiliary_localization_tests)
 
     # M8 compatibility harness protocol and local-fixture integration test.
     find_package(Python3 COMPONENTS Interpreter QUIET)
@@ -478,6 +498,14 @@ if(OPENBROWSER_BUILD_TESTS)
             NAME openbrowser.new_tab_localization_template
             COMMAND ${Python3_EXECUTABLE}
                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/new_tab_localization_tests.py")
+        add_test(
+            NAME openbrowser.panel_localization
+            COMMAND ${Python3_EXECUTABLE}
+                    "${CMAKE_CURRENT_SOURCE_DIR}/tests/panel_localization_tests.py")
+        add_test(
+            NAME openbrowser.sidebar_localization
+            COMMAND ${Python3_EXECUTABLE}
+                    "${CMAKE_CURRENT_SOURCE_DIR}/tests/sidebar_localization_tests.py")
         add_test(
             NAME openbrowser.compatibility_harness
             COMMAND ${Python3_EXECUTABLE}

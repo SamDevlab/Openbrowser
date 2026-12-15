@@ -1,4 +1,5 @@
 #include "core/localization/localization.h"
+#include "core/localization/format.h"
 
 #include <array>
 #include <cstdlib>
@@ -18,6 +19,7 @@ using openbrowser::core::localization::EnglishCatalog;
 using openbrowser::core::localization::Locale;
 using openbrowser::core::localization::PortugueseBrazilCatalog;
 using openbrowser::core::localization::ResolveLocale;
+using openbrowser::core::localization::ResolveLanguagePreference;
 using openbrowser::core::localization::Translate;
 using openbrowser::core::localization::TranslateFromCatalogs;
 using openbrowser::core::localization::TranslatePlural;
@@ -47,6 +49,19 @@ void TestLocaleResolutionAndDetection() {
             "detection has an English default when no locale is supported");
 }
 
+void TestLanguagePreferenceResolution() {
+    Require(ResolveLanguagePreference("system", Locale::PtBr) == Locale::PtBr,
+            "system preference uses the platform locale");
+    Require(ResolveLanguagePreference("system", ResolveLocale("fr-FR")) == Locale::EnUs,
+            "unsupported system language falls back to English");
+    Require(ResolveLanguagePreference("en-US", Locale::PtBr) == Locale::EnUs,
+            "explicit English overrides the system locale");
+    Require(ResolveLanguagePreference("pt-BR", Locale::EnUs) == Locale::PtBr,
+            "explicit Portuguese overrides the system locale");
+    Require(ResolveLanguagePreference("invalid", Locale::PtBr) == Locale::PtBr,
+            "unknown preference uses the system locale");
+}
+
 void TestTranslationAndFallback() {
     Require(Translate(Locale::EnUs, "settings.title") == "Settings", "English catalog translates a key");
     Require(Translate(Locale::PtBr, "settings.title") == "Configura\u00e7\u00f5es",
@@ -74,6 +89,36 @@ void TestExplicitPluralForms() {
             "zero selects the explicit other entry");
     Require(TranslatePlural(Locale::PtBr, "downloads.pending", 2) == "2 downloads em andamento",
             "plural interpolation supplies the count argument");
+}
+
+void TestSettingsInterfaceTranslations() {
+    constexpr std::array<std::string_view, 6> keys = {
+        "settings.personalization", "settings.appearance", "settings.behavior",
+        "settings.home_placeholder", "settings.search_empty", "settings.language_saved"};
+    for (const auto key : keys) {
+        const auto english = Translate(Locale::EnUs, key);
+        const auto portuguese = Translate(Locale::PtBr, key);
+        Require(english != key && portuguese != key && english != portuguese,
+                "Settings text is available in both languages");
+    }
+    constexpr std::array<Argument, 1> value = {{{"value", "Escuro"}}};
+    Require(Translate(Locale::PtBr, "settings.theme", value) == "Tema: Escuro",
+            "Settings labels interpolate the selected value");
+    Require(Translate(Locale::PtBr, "settings.value.dark") == "Escuro",
+            "Settings values are translated");
+}
+
+void TestLocaleFormatting() {
+    using namespace openbrowser::core::localization;
+    Require(FormatNumber(Locale::EnUs, 1234567) == "1,234,567", "English number grouping");
+    Require(FormatNumber(Locale::PtBr, 1234567) == "1.234.567", "Portuguese number grouping");
+    Require(FormatByteSize(Locale::EnUs, 1536) == "1.5 KiB", "English binary size");
+    Require(FormatByteSize(Locale::PtBr, 1536) == "1,5 KiB", "Portuguese binary size");
+    Require(FormatByteSize(Locale::PtBr, 0) == "0 B", "zero byte size");
+    Require(FormatDate(Locale::EnUs, 2024, 2, 29) == "02/29/2024", "English date");
+    Require(FormatDate(Locale::PtBr, 2024, 2, 29) == "29/02/2024", "Portuguese date");
+    Require(!FormatDate(Locale::PtBr, 1900, 2, 29), "invalid century leap day rejected");
+    Require(!FormatDate(Locale::EnUs, 2024, 13, 1), "invalid month rejected");
 }
 
 void TestNewTabInterfaceTranslations() {
@@ -161,8 +206,11 @@ void TestCatalogParityValidation() {
 
 int main() {
     TestLocaleResolutionAndDetection();
+    TestLanguagePreferenceResolution();
     TestTranslationAndFallback();
     TestExplicitPluralForms();
+    TestSettingsInterfaceTranslations();
+    TestLocaleFormatting();
     TestNewTabInterfaceTranslations();
     TestCatalogParityValidation();
     std::cout << "All localization tests passed successfully." << std::endl;

@@ -3,6 +3,7 @@
 #include "core/session/browser_session.h"
 #include "deferred_ui_action.h"
 #include "icon_system.h"
+#include "sidebar_localization.h"
 
 #include "include/views/cef_box_layout.h"
 #include "include/views/cef_label_button.h"
@@ -68,9 +69,9 @@ BookmarksBar::BookmarksBar(
     layout_ = panel_->SetToBoxLayout(settings);
 
     add_delegate_ = new AddBookmarkDelegate(*this);
-    add_button_ = CefLabelButton::CreateLabelButton(add_delegate_, "Add bookmark");
+    add_button_ = CefLabelButton::CreateLabelButton(add_delegate_, PanelText("bookmarks.add"));
     ConfigureIconButton(
-        add_button_, IconId::Bookmark, "Add bookmark", "Add bookmark", "Bookmark the current page");
+        add_button_, IconId::Bookmark, PanelText("bookmarks.add"), PanelText("bookmarks.add"), PanelText("bookmarks.add_tip"));
 
     RebuildBar();
     panel_->SetVisible(false);
@@ -125,6 +126,15 @@ void BookmarksBar::NavigateTo(const std::string& url) {
     }
 }
 
+void BookmarksBar::RefreshLocalization() {
+    CEF_REQUIRE_UI_THREAD();
+    if (add_button_) {
+        ConfigureIconButton(add_button_, IconId::Bookmark, PanelText("bookmarks.add"),
+                            PanelText("bookmarks.add"), PanelText("bookmarks.add_tip"));
+    }
+    RebuildBar();
+}
+
 void BookmarksBar::RebuildBar() {
     panel_->RemoveAllChildViews();
     item_delegates_.clear();
@@ -152,7 +162,7 @@ void BookmarksBar::RebuildBar() {
 
         auto btn = CefLabelButton::CreateLabelButton(delegate, display_title);
         ConfigureIconButton(
-            btn, IconId::Bookmark, display_title, "Open bookmark " + display_title, "Open bookmark");
+            btn, IconId::Bookmark, display_title, SidebarText("bookmarks.open_name", b.title.empty() ? b.url : b.title), PanelText("bookmarks.open"));
         panel_->AddChildView(btn);
     }
 

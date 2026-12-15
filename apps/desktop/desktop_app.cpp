@@ -1,4 +1,5 @@
 #include "desktop_app.h"
+#include "system_ui_language.h"
 
 #include "core/navigation/internal_urls.h"
 #include "core/session/session_persistence.h"
@@ -288,6 +289,7 @@ void DesktopApp::OnContextInitialized() {
 
     engine_ = new CefBrowserEngine(browser_host_);
     engine_->SetStorageRoot(storage_dir);
+    ApplyAuraPreferences(settings_manager_->Settings());
 
     capability_policy_ = std::make_unique<core::CapabilityPolicy>(
         core::CapabilityPolicy::CreateDefault());
@@ -551,11 +553,7 @@ void DesktopApp::OnContextInitialized() {
         [this]() { ToggleDownloadsPanel(); },
         [this]() { ToggleProfile(); });
 
-    // Connect SearchProvider from settings to BrowserChrome
-    chrome_->SetSearchProvider({
-        .name = settings_manager_->Settings().search_provider_name,
-        .search_url_template = settings_manager_->Settings().search_url_template,
-    });
+    ApplySettings(settings_manager_->Settings());
 
     settings_panel_ = std::make_unique<SettingsPanel>(
         *settings_manager_,
@@ -1142,7 +1140,14 @@ void DesktopApp::ToggleSettingsPanel() {
 
 void DesktopApp::ApplySettings(const core::BrowserSettings& settings) {
     CEF_REQUIRE_UI_THREAD();
+    const auto locale = core::localization::ResolveLanguagePreference(
+        settings.language_preference, SystemUiLocale());
+    if (tab_strip_) tab_strip_->SetLocale(locale);
+    if (command_palette_overlay_) command_palette_overlay_->SetLocale(locale);
+    if (bookmarks_bar_) bookmarks_bar_->RefreshLocalization();
+    if (focus_sidebar_) focus_sidebar_->RefreshLocalization();
     if (chrome_) {
+        chrome_->SetLocale(locale);
         chrome_->SetSearchProvider({
             .name = settings.search_provider_name,
             .search_url_template = settings.search_url_template,

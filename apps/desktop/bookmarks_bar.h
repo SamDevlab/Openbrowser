@@ -39,6 +39,7 @@ public:
 
     void BookmarkCurrentPage();
     void RebuildBar();
+    void RefreshLocalization();
 
     // BrowserSessionObserver
     void OnBrowserSessionChanged(const core::BrowserSession& session) override;

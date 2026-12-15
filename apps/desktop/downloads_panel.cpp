@@ -1,6 +1,7 @@
 #include "downloads_panel.h"
 
 #include "deferred_ui_action.h"
+#include "panel_localization.h"
 
 #include "include/views/cef_box_layout.h"
 #include "include/views/cef_label_button.h"
@@ -47,19 +48,19 @@ namespace {
 std::string FormatTransferState(const core::TransferState state) {
     switch (state) {
     case core::TransferState::Queued:
-        return "Queued";
+        return PanelText("panel.downloads.queued");
     case core::TransferState::InProgress:
-        return "Downloading";
+        return PanelText("panel.downloads.downloading");
     case core::TransferState::Paused:
-        return "Paused";
+        return PanelText("panel.downloads.paused");
     case core::TransferState::Completed:
-        return "Completed";
+        return PanelText("panel.downloads.completed");
     case core::TransferState::Failed:
-        return "Failed";
+        return PanelText("panel.downloads.failed");
     case core::TransferState::Cancelled:
-        return "Cancelled";
+        return PanelText("panel.downloads.cancelled");
     }
-    return "Unknown";
+    return PanelText("panel.downloads.unknown");
 }
 
 std::string RiskLabel(const core::FileRiskLevel risk) {
@@ -67,9 +68,9 @@ std::string RiskLabel(const core::FileRiskLevel risk) {
     case core::FileRiskLevel::Safe:
         return {};
     case core::FileRiskLevel::CautionExecutable:
-        return " [Warning: executable]";
+        return " [" + PanelText("panel.downloads.warning_executable") + "]";
     case core::FileRiskLevel::DangerousScript:
-        return " [Warning: script]";
+        return " [" + PanelText("panel.downloads.warning_script") + "]";
     }
     return {};
 }
@@ -210,18 +211,18 @@ void DownloadsPanel::RebuildView() {
     header_settings.cross_axis_alignment = CEF_AXIS_ALIGNMENT_CENTER;
     header->SetToBoxLayout(header_settings);
 
-    auto title_btn = CefLabelButton::CreateLabelButton(nullptr, "Downloads & Transfers");
+    auto title_btn = CefLabelButton::CreateLabelButton(nullptr, PanelText("panel.downloads.title"));
     header->AddChildView(title_btn);
 
     auto close_delegate = new ActionDelegate(*this, TransferAction::Close);
     button_delegates_.push_back(close_delegate);
-    auto close_btn = CefLabelButton::CreateLabelButton(close_delegate, "[Close]");
+    auto close_btn = CefLabelButton::CreateLabelButton(close_delegate, "[" + PanelText("action.close") + "]");
     header->AddChildView(close_btn);
     panel_->AddChildView(header);
 
     const auto items = transfer_broker_.ListTransfers();
     if (items.empty()) {
-        auto empty_label = CefLabelButton::CreateLabelButton(nullptr, "No active or recent downloads.");
+        auto empty_label = CefLabelButton::CreateLabelButton(nullptr, PanelText("panel.downloads.empty"));
         panel_->AddChildView(empty_label);
     } else {
         for (const auto& item : items) {
@@ -248,7 +249,7 @@ void DownloadsPanel::RebuildView() {
                 << FormatTransferState(item.state) << "]"
                 << RiskLabel(risk);
             if (item.state == core::TransferState::Failed && !item.error_message.empty()) {
-                oss << " Error: " << item.error_message;
+                oss << " " << PanelText("panel.error") << ": " << item.error_message;
             }
 
             auto item_label = CefLabelButton::CreateLabelButton(nullptr, oss.str());
@@ -257,35 +258,35 @@ void DownloadsPanel::RebuildView() {
             if (item.state == core::TransferState::InProgress) {
                 auto pause_delegate = new ActionDelegate(*this, TransferAction::Pause, item.id);
                 button_delegates_.push_back(pause_delegate);
-                auto pause_btn = CefLabelButton::CreateLabelButton(pause_delegate, "[Pause]");
+                auto pause_btn = CefLabelButton::CreateLabelButton(pause_delegate, "[" + PanelText("panel.downloads.pause") + "]");
                 row->AddChildView(pause_btn);
 
                 auto cancel_delegate = new ActionDelegate(*this, TransferAction::Cancel, item.id);
                 button_delegates_.push_back(cancel_delegate);
-                auto cancel_btn = CefLabelButton::CreateLabelButton(cancel_delegate, "[Cancel]");
+                auto cancel_btn = CefLabelButton::CreateLabelButton(cancel_delegate, "[" + PanelText("action.cancel") + "]");
                 row->AddChildView(cancel_btn);
             } else if (item.state == core::TransferState::Paused) {
                 auto resume_delegate = new ActionDelegate(*this, TransferAction::Resume, item.id);
                 button_delegates_.push_back(resume_delegate);
-                auto resume_btn = CefLabelButton::CreateLabelButton(resume_delegate, "[Resume]");
+                auto resume_btn = CefLabelButton::CreateLabelButton(resume_delegate, "[" + PanelText("panel.downloads.resume") + "]");
                 row->AddChildView(resume_btn);
 
                 auto cancel_delegate = new ActionDelegate(*this, TransferAction::Cancel, item.id);
                 button_delegates_.push_back(cancel_delegate);
-                auto cancel_btn = CefLabelButton::CreateLabelButton(cancel_delegate, "[Cancel]");
+                auto cancel_btn = CefLabelButton::CreateLabelButton(cancel_delegate, "[" + PanelText("action.cancel") + "]");
                 row->AddChildView(cancel_btn);
             } else if (item.state == core::TransferState::Completed && !item.target_path.empty()) {
 #if defined(_WIN32)
                 if (risk == core::FileRiskLevel::Safe) {
                     auto open_delegate = new ActionDelegate(*this, TransferAction::Open, item.id);
                     button_delegates_.push_back(open_delegate);
-                    auto open_btn = CefLabelButton::CreateLabelButton(open_delegate, "[Open]");
+                    auto open_btn = CefLabelButton::CreateLabelButton(open_delegate, "[" + PanelText("panel.open") + "]");
                     row->AddChildView(open_btn);
                 }
 
                 auto folder_delegate = new ActionDelegate(*this, TransferAction::ShowInFolder, item.id);
                 button_delegates_.push_back(folder_delegate);
-                auto folder_btn = CefLabelButton::CreateLabelButton(folder_delegate, "[Show Folder]");
+                auto folder_btn = CefLabelButton::CreateLabelButton(folder_delegate, "[" + PanelText("panel.downloads.show_folder") + "]");
                 row->AddChildView(folder_btn);
 #endif
             }

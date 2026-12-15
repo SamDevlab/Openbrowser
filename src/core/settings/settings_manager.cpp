@@ -43,6 +43,13 @@ std::string NormalizeTheme(std::string value) {
     return "dark";
 }
 
+std::string NormalizeLanguagePreference(std::string value) {
+    if (value == "system" || value == "en-US" || value == "pt-BR") {
+        return value;
+    }
+    return "system";
+}
+
 std::string NormalizeAccent(std::string value) {
     if (value == "violet" || value == "blue" || value == "rose" || value == "green") {
         return value;
@@ -67,13 +74,16 @@ std::string NormalizeWallpaper(std::string value) {
 }  // namespace
 
 SettingsManager::SettingsManager(BrowserSettings settings)
-    : settings_(std::move(settings)) {}
+    : settings_(std::move(settings)) {
+    settings_.language_preference = NormalizeLanguagePreference(std::move(settings_.language_preference));
+}
 
 const BrowserSettings& SettingsManager::Settings() const noexcept {
     return settings_;
 }
 
 void SettingsManager::UpdateSettings(BrowserSettings settings) {
+    settings.language_preference = NormalizeLanguagePreference(std::move(settings.language_preference));
     settings.appearance_theme = NormalizeTheme(std::move(settings.appearance_theme));
     settings.appearance_accent = NormalizeAccent(std::move(settings.appearance_accent));
     settings.aura_sidebar_state = NormalizeSidebarState(std::move(settings.aura_sidebar_state));
@@ -130,6 +140,7 @@ std::string SettingsManager::Serialize() const {
     out += "  \"restore_session_on_startup\": " + std::string(settings_.restore_session_on_startup ? "true" : "false") + ",\n";
     out += "  \"home_page_url\": "; storage::EscapeJsonString(settings_.home_page_url, out); out += ",\n";
     out += "  \"downloads_directory\": "; storage::EscapeJsonString(settings_.downloads_directory, out); out += ",\n";
+    out += "  \"language_preference\": "; storage::EscapeJsonString(settings_.language_preference, out); out += ",\n";
     out += "  \"appearance_theme\": "; storage::EscapeJsonString(settings_.appearance_theme, out); out += ",\n";
     out += "  \"appearance_accent\": "; storage::EscapeJsonString(settings_.appearance_accent, out); out += ",\n";
     out += "  \"aura_sidebar_state\": "; storage::EscapeJsonString(settings_.aura_sidebar_state, out); out += ",\n";
@@ -161,6 +172,7 @@ bool SettingsManager::Deserialize(const std::string_view json) {
     settings_.restore_session_on_startup = restore_session;
     settings_.home_page_url = home_page.empty() ? std::string(navigation::kNewTabUrl) : home_page;
     settings_.downloads_directory = downloads_dir;
+    settings_.language_preference = NormalizeLanguagePreference(root->GetString("language_preference", "system"));
 
     settings_.appearance_theme = NormalizeTheme(root->GetString("appearance_theme", "dark"));
     settings_.appearance_accent = NormalizeAccent(root->GetString("appearance_accent", "violet"));
