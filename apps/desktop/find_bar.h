@@ -35,6 +35,7 @@ public:
     void ToggleVisibility();
     [[nodiscard]] bool IsVisible() const;
 
+    void RefreshLocalization();
     void FindNext();
     void FindPrevious();
     void UpdateResult(
@@ -70,6 +71,9 @@ private:
     CefRefPtr<CefBoxLayout> layout_;
     CefRefPtr<CefTextfield> search_field_;
     CefRefPtr<CefLabelButton> result_label_;
+    CefRefPtr<CefLabelButton> previous_;
+    CefRefPtr<CefLabelButton> next_;
+    CefRefPtr<CefLabelButton> close_;
     CefRefPtr<CefTextfieldDelegate> field_delegate_;
     std::vector<CefRefPtr<CefButtonDelegate>> action_delegates_;
 

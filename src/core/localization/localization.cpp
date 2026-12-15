@@ -14,6 +14,11 @@ namespace openbrowser::core::localization {
 namespace {
 
 constexpr CatalogEntry kEnglishCatalog[] = {
+#include "settings_en_us.inc"
+#include "panel_en_us.inc"
+#include "chrome_en_us.inc"
+#include "sidebar_en_us.inc"
+#include "auxiliary_en_us.inc"
     {"app.name", "Openbrowser"},
     {"action.cancel", "Cancel"},
     {"action.close", "Close"},
@@ -24,6 +29,33 @@ constexpr CatalogEntry kEnglishCatalog[] = {
     {"navigation.forward", "Go forward"},
     {"downloads.title", "Downloads"},
     {"downloads.empty", "No downloads yet"},
+    {"newtab.title", "New Tab"},
+    {"newtab.tagline", "Your browser, your space."},
+    {"newtab.search.label", "Search from the address bar"},
+    {"newtab.search.title", "Search or enter an address"},
+    {"newtab.search.hint", "Start typing - the address bar is already focused."},
+    {"newtab.quick_access", "Quick access"},
+    {"newtab.open_in_tab", "Open in this tab"},
+    {"newtab.browser_context", "Browser context"},
+    {"newtab.context.title", "Keep the web in front"},
+    {"newtab.aura_sidebar", "Aura sidebar"},
+    {"newtab.command_center", "Command center"},
+    {"newtab.customize", "Customize this tab"},
+    {"newtab.wallpaper", "Wallpaper"},
+    {"newtab.wallpaper.aura", "Aura"},
+    {"newtab.wallpaper.midnight", "Midnight"},
+    {"newtab.wallpaper.soft", "Soft"},
+    {"newtab.use_aura", "Use Aura wallpaper"},
+    {"newtab.use_midnight", "Use Midnight wallpaper"},
+    {"newtab.use_soft", "Use Soft wallpaper"},
+    {"newtab.modules", "Modules"},
+    {"newtab.show_quick_access", "Show Quick access"},
+    {"newtab.show_hints", "Show browser hints"},
+    {"newtab.browser_hints", "Browser hints"},
+    {"newtab.preferences_note", "Persistent defaults are controlled in Settings - Personalization. Changes here remain local to this tab."},
+    {"newtab.principle.personal", "Personal"},
+    {"newtab.principle.focused", "Focused"},
+    {"newtab.principle.elegant", "Elegant"},
     {"tabs.open.one", "{count} open tab"},
     {"tabs.open.other", "{count} open tabs"},
     {"downloads.pending.one", "{count} download is in progress"},
@@ -31,6 +63,11 @@ constexpr CatalogEntry kEnglishCatalog[] = {
 };
 
 constexpr CatalogEntry kPortugueseBrazilCatalog[] = {
+#include "settings_pt_br.inc"
+#include "panel_pt_br.inc"
+#include "chrome_pt_br.inc"
+#include "sidebar_pt_br.inc"
+#include "auxiliary_pt_br.inc"
     {"app.name", "Openbrowser"},
     {"action.cancel", "Cancelar"},
     {"action.close", "Fechar"},
@@ -41,6 +78,33 @@ constexpr CatalogEntry kPortugueseBrazilCatalog[] = {
     {"navigation.forward", "Avan\u00e7ar"},
     {"downloads.title", "Downloads"},
     {"downloads.empty", "Nenhum download ainda"},
+    {"newtab.title", "Nova aba"},
+    {"newtab.tagline", "Seu navegador, seu espa\u00e7o."},
+    {"newtab.search.label", "Pesquise na barra de endere\u00e7os"},
+    {"newtab.search.title", "Pesquise ou insira um endere\u00e7o"},
+    {"newtab.search.hint", "Comece a digitar - a barra de endere\u00e7os j\u00e1 est\u00e1 em foco."},
+    {"newtab.quick_access", "Acesso r\u00e1pido"},
+    {"newtab.open_in_tab", "Abrir nesta aba"},
+    {"newtab.browser_context", "Contexto do navegador"},
+    {"newtab.context.title", "Mantenha a web em primeiro plano"},
+    {"newtab.aura_sidebar", "Barra lateral Aura"},
+    {"newtab.command_center", "Central de comandos"},
+    {"newtab.customize", "Personalizar esta aba"},
+    {"newtab.wallpaper", "Papel de parede"},
+    {"newtab.wallpaper.aura", "Aura"},
+    {"newtab.wallpaper.midnight", "Meia-noite"},
+    {"newtab.wallpaper.soft", "Suave"},
+    {"newtab.use_aura", "Usar papel de parede Aura"},
+    {"newtab.use_midnight", "Usar papel de parede Meia-noite"},
+    {"newtab.use_soft", "Usar papel de parede Suave"},
+    {"newtab.modules", "M\u00f3dulos"},
+    {"newtab.show_quick_access", "Mostrar acesso r\u00e1pido"},
+    {"newtab.show_hints", "Mostrar dicas do navegador"},
+    {"newtab.browser_hints", "Dicas do navegador"},
+    {"newtab.preferences_note", "Os padr\u00f5es persistentes s\u00e3o controlados em Configura\u00e7\u00f5es - Personaliza\u00e7\u00e3o. As altera\u00e7\u00f5es aqui ficam locais a esta aba."},
+    {"newtab.principle.personal", "Pessoal"},
+    {"newtab.principle.focused", "Focado"},
+    {"newtab.principle.elegant", "Elegante"},
     {"tabs.open.one", "{count} aba aberta"},
     {"tabs.open.other", "{count} abas abertas"},
     {"downloads.pending.one", "{count} download em andamento"},
@@ -186,6 +250,12 @@ Locale DetectLocale(
         }
     }
     return ResolveLocale(system_locale);
+}
+
+Locale ResolveLanguagePreference(const std::string_view preference, const Locale system_locale) noexcept {
+    if (preference == "en-US") return Locale::EnUs;
+    if (preference == "pt-BR") return Locale::PtBr;
+    return system_locale;
 }
 
 std::span<const CatalogEntry> EnglishCatalog() noexcept {
