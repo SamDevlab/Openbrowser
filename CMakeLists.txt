@@ -2,6 +2,8 @@ cmake_minimum_required(VERSION 3.24)
 
 project(Openbrowser VERSION 0.3.0 LANGUAGES C CXX)
 
+option(OPENBROWSER_BUILD_JS_EXPERIMENT "Build the local JavaScript runtime experiment" OFF)
+
 option(OPENBROWSER_BUILD_TESTS "Build Openbrowser core tests" ON)
 option(OPENBROWSER_BUILD_DESKTOP "Configure the pinned CEF desktop adapter" OFF)
 
@@ -432,4 +434,8 @@ if(OPENBROWSER_BUILD_DESKTOP)
     else()
         message(STATUS "CEF bootstrap validated; apps/desktop target has not been added yet")
     endif()
+endif()
+
+if(OPENBROWSER_BUILD_JS_EXPERIMENT)
+    include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/OpenbrowserQuickJS.cmake")
 endif()

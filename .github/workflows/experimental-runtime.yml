@@ -1,0 +1,38 @@
+name: Experimental runtime
+on:
+  pull_request:
+    paths:
+      - 'src/experimental_runtime/**'
+      - 'src/experimental_renderer/**'
+      - 'tests/experimental_runtime_tests.cpp'
+      - 'tests/fixtures/interactive.*'
+      - 'cmake/OpenbrowserQuickJS.cmake'
+      - 'CMakeLists.txt'
+      - '.github/workflows/experimental-runtime.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/experimental_runtime/**'
+      - 'src/experimental_renderer/**'
+      - 'tests/experimental_runtime_tests.cpp'
+      - 'tests/fixtures/interactive.*'
+      - 'cmake/OpenbrowserQuickJS.cmake'
+      - 'CMakeLists.txt'
+      - '.github/workflows/experimental-runtime.yml'
+permissions:
+  contents: read
+jobs:
+  runtime:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build-js -DOPENBROWSER_BUILD_JS_EXPERIMENT=ON
+      - name: Build
+        run: cmake --build build-js --config Debug --target openbrowser_experimental_runtime_tests openbrowser_interactive_demo
+      - name: Test
+        run: ctest --test-dir build-js -C Debug -R openbrowser.experimental_runtime --output-on-failure
