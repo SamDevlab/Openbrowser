@@ -4,6 +4,7 @@
 #include "core/session/focus_session_controller.h"
 #include "deferred_ui_action.h"
 #include "icon_system.h"
+#include "sidebar_localization.h"
 
 #include "include/cef_task.h"
 #include "include/views/cef_box_layout.h"
@@ -14,6 +15,9 @@
 #include "include/views/cef_window.h"
 #include "include/wrapper/cef_helpers.h"
 
+#include <array>
+#include <cmath>
+#include <string>
 #include <utility>
 
 namespace openbrowser::desktop {
@@ -32,15 +36,26 @@ private:
 std::string SprintStateLabel(const core::SprintState state) {
     switch (state) {
         case core::SprintState::Running:
-            return "Running";
+            return PanelText("focus.running");
         case core::SprintState::Paused:
-            return "Paused";
+            return PanelText("focus.paused");
         case core::SprintState::Completed:
-            return "Completed";
+            return PanelText("focus.completed");
         case core::SprintState::Idle:
         default:
-            return "Ready";
+            return PanelText("focus.ready");
     }
+}
+
+std::string FocusMetricsLabel(const core::AttentionMetrics& metrics) {
+    const std::string focused = std::to_string(metrics.focused_seconds / 60);
+    const std::string distracted = std::to_string(metrics.distracted_seconds / 60);
+    const std::string percentage = std::to_string(static_cast<int>(std::round(metrics.FocusRatio() * 100.0)));
+    const std::string sprints = std::to_string(metrics.completed_sprints);
+    const std::array<core::localization::Argument, 4> arguments = {{
+        {"focused", focused}, {"distracted", distracted}, {"percentage", percentage}, {"sprints", sprints}
+    }};
+    return PanelText("focus.metrics", arguments);
 }
 
 }  // namespace
@@ -332,6 +347,10 @@ void FocusSidebar::HandleFocusAction(const FocusAction action, const std::string
     }
 }
 
+void FocusSidebar::RefreshLocalization() {
+    RebuildQueueView();
+}
+
 void FocusSidebar::RebuildQueueView() {
     CEF_REQUIRE_UI_THREAD();
     if (!panel_) {
@@ -351,16 +370,16 @@ void FocusSidebar::RebuildQueueView() {
             open_btn,
             IconId::Focus,
             sprint_.FormattedTime(),
-            "Open Focus drawer",
-            "Open Focus drawer");
+            PanelText("focus.open"),
+            PanelText("focus.open"));
         panel_->AddChildView(open_btn);
         layout_->SetFlexForView(open_btn, 0);
 
         auto pause_delegate = CefRefPtr<CefButtonDelegate>(
             new FocusActionDelegate(*this, FocusAction::PauseSprint, ""));
         delegates_.push_back(pause_delegate);
-        auto pause_btn = CefLabelButton::CreateLabelButton(pause_delegate, "Pause");
-        ConfigureIconButton(pause_btn, IconId::Pause, "Pause", "Pause focus sprint", "Pause focus sprint");
+        auto pause_btn = CefLabelButton::CreateLabelButton(pause_delegate, PanelText("focus.pause"));
+        ConfigureIconButton(pause_btn, IconId::Pause, PanelText("focus.pause"), PanelText("focus.pause_sprint"), PanelText("focus.pause_sprint"));
         panel_->AddChildView(pause_btn);
         layout_->SetFlexForView(pause_btn, 0);
 
@@ -371,7 +390,7 @@ void FocusSidebar::RebuildQueueView() {
 
     CefRefPtr<CefButtonDelegate> title_delegate(new PassiveButtonDelegate());
     delegates_.push_back(title_delegate);
-    auto title_btn = CefLabelButton::CreateLabelButton(title_delegate, "Focus");
+    auto title_btn = CefLabelButton::CreateLabelButton(title_delegate, PanelText("sidebar.focus"));
     title_btn->SetEnabled(false);
     panel_->AddChildView(title_btn);
     layout_->SetFlexForView(title_btn, 0);
@@ -388,7 +407,7 @@ void FocusSidebar::RebuildQueueView() {
     CefRefPtr<CefButtonDelegate> state_delegate(new PassiveButtonDelegate());
     delegates_.push_back(state_delegate);
     auto state_btn = CefLabelButton::CreateLabelButton(
-        state_delegate, "Focus session - " + SprintStateLabel(sprint_.State()));
+        state_delegate, SidebarText("focus.session", SprintStateLabel(sprint_.State())));
     state_btn->SetEnabled(false);
     sprint_panel->AddChildView(state_btn);
     sprint_layout->SetFlexForView(state_btn, 0);
@@ -411,25 +430,25 @@ void FocusSidebar::RebuildQueueView() {
         auto pause_delegate = CefRefPtr<CefButtonDelegate>(
             new FocusActionDelegate(*this, FocusAction::PauseSprint, ""));
         delegates_.push_back(pause_delegate);
-        auto pause_btn = CefLabelButton::CreateLabelButton(pause_delegate, "Pause");
-        ConfigureIconButton(pause_btn, IconId::Pause, "Pause", "Pause focus sprint", "Pause focus sprint");
+        auto pause_btn = CefLabelButton::CreateLabelButton(pause_delegate, PanelText("focus.pause"));
+        ConfigureIconButton(pause_btn, IconId::Pause, PanelText("focus.pause"), PanelText("focus.pause_sprint"), PanelText("focus.pause_sprint"));
         controls_panel->AddChildView(pause_btn);
         controls_layout->SetFlexForView(pause_btn, 1);
     } else if (sprint_.State() == core::SprintState::Paused) {
         auto resume_delegate = CefRefPtr<CefButtonDelegate>(
             new FocusActionDelegate(*this, FocusAction::StartSprint, ""));
         delegates_.push_back(resume_delegate);
-        auto resume_btn = CefLabelButton::CreateLabelButton(resume_delegate, "Resume");
-        ConfigureIconButton(resume_btn, IconId::Play, "Resume", "Resume focus sprint", "Resume focus sprint");
+        auto resume_btn = CefLabelButton::CreateLabelButton(resume_delegate, PanelText("focus.resume"));
+        ConfigureIconButton(resume_btn, IconId::Play, PanelText("focus.resume"), PanelText("focus.resume_sprint"), PanelText("focus.resume_sprint"));
         controls_panel->AddChildView(resume_btn);
         controls_layout->SetFlexForView(resume_btn, 1);
     } else {
         auto start_delegate = CefRefPtr<CefButtonDelegate>(
             new FocusActionDelegate(*this, FocusAction::StartSprint, ""));
         delegates_.push_back(start_delegate);
-        auto start_btn = CefLabelButton::CreateLabelButton(start_delegate, "Start 25 min");
+        auto start_btn = CefLabelButton::CreateLabelButton(start_delegate, PanelText("focus.start"));
         ConfigureIconButton(
-            start_btn, IconId::Play, "Start 25 min", "Start 25 minute focus sprint", "Start focus sprint");
+            start_btn, IconId::Play, PanelText("focus.start"), PanelText("focus.start_name"), PanelText("focus.start_tip"));
         controls_panel->AddChildView(start_btn);
         controls_layout->SetFlexForView(start_btn, 1);
     }
@@ -437,8 +456,8 @@ void FocusSidebar::RebuildQueueView() {
     auto reset_delegate = CefRefPtr<CefButtonDelegate>(
         new FocusActionDelegate(*this, FocusAction::ResetSprint, ""));
     delegates_.push_back(reset_delegate);
-    auto reset_btn = CefLabelButton::CreateLabelButton(reset_delegate, "Reset");
-    ConfigureIconButton(reset_btn, IconId::Reload, "Reset", "Reset focus sprint", "Reset focus sprint");
+    auto reset_btn = CefLabelButton::CreateLabelButton(reset_delegate, PanelText("focus.reset"));
+    ConfigureIconButton(reset_btn, IconId::Reload, PanelText("focus.reset"), PanelText("focus.reset_sprint"), PanelText("focus.reset_sprint"));
     controls_panel->AddChildView(reset_btn);
     controls_layout->SetFlexForView(reset_btn, 1);
 
@@ -447,7 +466,7 @@ void FocusSidebar::RebuildQueueView() {
 
     CefRefPtr<CefButtonDelegate> metrics_delegate(new PassiveButtonDelegate());
     delegates_.push_back(metrics_delegate);
-    auto metrics_btn = CefLabelButton::CreateLabelButton(metrics_delegate, sprint_.FormattedMetrics());
+    auto metrics_btn = CefLabelButton::CreateLabelButton(metrics_delegate, FocusMetricsLabel(sprint_.Metrics()));
     metrics_btn->SetEnabled(false);
     sprint_panel->AddChildView(metrics_btn);
     sprint_layout->SetFlexForView(metrics_btn, 0);
@@ -458,9 +477,9 @@ void FocusSidebar::RebuildQueueView() {
     auto enqueue_delegate = CefRefPtr<CefButtonDelegate>(
         new FocusActionDelegate(*this, FocusAction::EnqueueActiveTab, ""));
     delegates_.push_back(enqueue_delegate);
-    auto enqueue_btn = CefLabelButton::CreateLabelButton(enqueue_delegate, "Add active tab");
+    auto enqueue_btn = CefLabelButton::CreateLabelButton(enqueue_delegate, PanelText("focus.add"));
     ConfigureIconButton(
-        enqueue_btn, IconId::Add, "Add active tab", "Add active tab to Focus queue", "Add active tab");
+        enqueue_btn, IconId::Add, PanelText("focus.add"), PanelText("focus.add_name"), PanelText("focus.add"));
     panel_->AddChildView(enqueue_btn);
     layout_->SetFlexForView(enqueue_btn, 0);
 
@@ -468,7 +487,7 @@ void FocusSidebar::RebuildQueueView() {
         CefRefPtr<CefButtonDelegate> empty_delegate(new PassiveButtonDelegate());
         delegates_.push_back(empty_delegate);
         auto empty_btn = CefLabelButton::CreateLabelButton(
-            empty_delegate, "Add a tab to build your Focus queue");
+            empty_delegate, PanelText("focus.empty"));
         empty_btn->SetEnabled(false);
         panel_->AddChildView(empty_btn);
         layout_->SetFlexForView(empty_btn, 0);
@@ -478,16 +497,16 @@ void FocusSidebar::RebuildQueueView() {
         std::string state_prefix;
         switch (item.state) {
             case core::FocusState::Now:
-                state_prefix = "Now - ";
+                state_prefix = PanelText("focus.now");
                 break;
             case core::FocusState::Next:
-                state_prefix = "Next - ";
+                state_prefix = PanelText("focus.next");
                 break;
             case core::FocusState::Later:
-                state_prefix = "Later - ";
+                state_prefix = PanelText("focus.later");
                 break;
             case core::FocusState::Paused:
-                state_prefix = "Paused - ";
+                state_prefix = PanelText("focus.queue_paused");
                 break;
         }
 
@@ -498,7 +517,8 @@ void FocusSidebar::RebuildQueueView() {
         item_settings.cross_axis_alignment = CEF_AXIS_ALIGNMENT_CENTER;
         auto item_layout = item_panel->SetToBoxLayout(item_settings);
 
-        std::string item_label = state_prefix + item.url;
+        const std::array<core::localization::Argument, 2> item_arguments = {{{"value", state_prefix}, {"title", item.url}}};
+        std::string item_label = PanelText("focus.item", item_arguments);
         if (item.workspace_id.has_value() && !item.workspace_id->empty() && *item.workspace_id != "default") {
             item_label = "[" + *item.workspace_id + "] " + item_label;
         }
@@ -516,7 +536,7 @@ void FocusSidebar::RebuildQueueView() {
             auto promote_delegate = CefRefPtr<CefButtonDelegate>(
                 new FocusActionDelegate(*this, FocusAction::PromoteItem, item.id));
             delegates_.push_back(promote_delegate);
-            auto promote_btn = CefLabelButton::CreateLabelButton(promote_delegate, "Now");
+            auto promote_btn = CefLabelButton::CreateLabelButton(promote_delegate, PanelText("focus.now"));
             item_panel->AddChildView(promote_btn);
             item_layout->SetFlexForView(promote_btn, 0);
         }
@@ -525,7 +545,7 @@ void FocusSidebar::RebuildQueueView() {
             auto next_delegate = CefRefPtr<CefButtonDelegate>(
                 new FocusActionDelegate(*this, FocusAction::MarkNext, item.id));
             delegates_.push_back(next_delegate);
-            auto next_btn = CefLabelButton::CreateLabelButton(next_delegate, "Next");
+            auto next_btn = CefLabelButton::CreateLabelButton(next_delegate, PanelText("focus.next"));
             item_panel->AddChildView(next_btn);
             item_layout->SetFlexForView(next_btn, 0);
         }
@@ -534,7 +554,7 @@ void FocusSidebar::RebuildQueueView() {
             auto later_delegate = CefRefPtr<CefButtonDelegate>(
                 new FocusActionDelegate(*this, FocusAction::MarkLater, item.id));
             delegates_.push_back(later_delegate);
-            auto later_btn = CefLabelButton::CreateLabelButton(later_delegate, "Later");
+            auto later_btn = CefLabelButton::CreateLabelButton(later_delegate, PanelText("focus.later"));
             item_panel->AddChildView(later_btn);
             item_layout->SetFlexForView(later_btn, 0);
         }
@@ -544,7 +564,7 @@ void FocusSidebar::RebuildQueueView() {
         delegates_.push_back(remove_delegate);
         auto remove_btn = CefLabelButton::CreateLabelButton(remove_delegate, "");
         ConfigureIconButton(
-            remove_btn, IconId::Close, "", "Remove focus queue item", "Remove from Focus queue");
+            remove_btn, IconId::Close, "", PanelText("focus.remove"), PanelText("focus.remove_tip"));
         item_panel->AddChildView(remove_btn);
         item_layout->SetFlexForView(remove_btn, 0);
 

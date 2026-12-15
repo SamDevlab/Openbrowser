@@ -7,6 +7,8 @@
 #include "include/views/cef_panel.h"
 
 #include <functional>
+#include <string>
+#include <utility>
 #include <vector>
 
 class CefBoxLayout;
@@ -14,6 +16,9 @@ class CefLabelButton;
 class CefTextfield;
 
 namespace openbrowser::desktop {
+
+// Applies saved desktop appearance before tabs are restored and after changes.
+void ApplyAuraPreferences(const core::BrowserSettings& settings);
 
 class SettingsPanel final {
 public:
@@ -42,6 +47,7 @@ private:
         CycleAccent,
         CycleSidebarState,
         CycleWallpaper,
+        CycleLanguage,
         ToggleNewTabShortcuts,
         ToggleNewTabContext,
         ToggleRestoreSession,
@@ -67,6 +73,7 @@ private:
     CefRefPtr<CefLabelButton> accent_button_;
     CefRefPtr<CefLabelButton> sidebar_state_button_;
     CefRefPtr<CefLabelButton> wallpaper_button_;
+    CefRefPtr<CefLabelButton> language_button_;
     CefRefPtr<CefLabelButton> shortcuts_button_;
     CefRefPtr<CefLabelButton> context_button_;
     CefRefPtr<CefLabelButton> restore_session_button_;
@@ -76,6 +83,7 @@ private:
     CefRefPtr<CefTextfield> downloads_directory_field_;
     CefRefPtr<CefLabelButton> status_label_;
     std::vector<CefRefPtr<CefButtonDelegate>> delegates_;
+    std::vector<std::pair<CefRefPtr<CefLabelButton>, std::string>> static_labels_;
     VisibilityChangedCallback on_visibility_changed_;
 };
 
