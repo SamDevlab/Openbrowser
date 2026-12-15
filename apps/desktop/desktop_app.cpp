@@ -1169,6 +1169,9 @@ void DesktopApp::ApplySettings(const core::BrowserSettings& settings) {
         static_cast<void>(history_manager_->ConfigureRetention(settings.history_recording_enabled,
             settings.history_retention_days));
     }
+    if (command_palette_overlay_) command_palette_overlay_->SetLocale(locale);
+    if (bookmarks_bar_) bookmarks_bar_->RefreshLocalization();
+    if (focus_sidebar_) focus_sidebar_->RefreshLocalization();
     if (chrome_) {
         chrome_->SetLocale(locale);
         chrome_->SetSearchProvider({

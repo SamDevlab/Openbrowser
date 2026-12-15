@@ -17,6 +17,8 @@ constexpr CatalogEntry kEnglishCatalog[] = {
 #include "settings_en_us.inc"
 #include "panel_en_us.inc"
 #include "chrome_en_us.inc"
+#include "sidebar_en_us.inc"
+#include "auxiliary_en_us.inc"
     {"app.name", "Openbrowser"},
     {"action.cancel", "Cancel"},
     {"action.close", "Close"},
@@ -64,6 +66,8 @@ constexpr CatalogEntry kPortugueseBrazilCatalog[] = {
 #include "settings_pt_br.inc"
 #include "panel_pt_br.inc"
 #include "chrome_pt_br.inc"
+#include "sidebar_pt_br.inc"
+#include "auxiliary_pt_br.inc"
     {"app.name", "Openbrowser"},
     {"action.cancel", "Cancelar"},
     {"action.close", "Fechar"},
