@@ -14,7 +14,7 @@
         },
         "first_window_ms": 886.872,
         "clean_shutdown": true,
-        "all_history_committed_ms": 1847.609,
+        "active_history_committed_ms": 1847.609,
         "peak_tree_working_set_bytes": 320258048,
         "peak_tree_private_bytes": 125399040,
         "sampled_tree_cpu_ms": 2734.375,
@@ -30,7 +30,7 @@
         },
         "first_window_ms": 1702.556,
         "clean_shutdown": true,
-        "all_history_committed_ms": 1702.556,
+        "active_history_committed_ms": 1702.556,
         "peak_tree_working_set_bytes": 313221120,
         "peak_tree_private_bytes": 121552896,
         "sampled_tree_cpu_ms": 2125.0,
@@ -48,7 +48,7 @@
         },
         "first_window_ms": 1665.781,
         "clean_shutdown": true,
-        "all_history_committed_ms": 1665.781,
+        "active_history_committed_ms": 1665.781,
         "peak_tree_working_set_bytes": 317874176,
         "peak_tree_private_bytes": 125923328,
         "sampled_tree_cpu_ms": 2546.875,
@@ -64,7 +64,7 @@
         },
         "first_window_ms": 1167.898,
         "clean_shutdown": true,
-        "all_history_committed_ms": 1167.898,
+        "active_history_committed_ms": 1167.898,
         "peak_tree_working_set_bytes": 327872512,
         "peak_tree_private_bytes": 129753088,
         "sampled_tree_cpu_ms": 2500.0,
@@ -82,7 +82,7 @@
         },
         "first_window_ms": 1955.058,
         "clean_shutdown": true,
-        "all_history_committed_ms": 1955.058,
+        "active_history_committed_ms": 1955.058,
         "peak_tree_working_set_bytes": 312233984,
         "peak_tree_private_bytes": 118800384,
         "sampled_tree_cpu_ms": 2531.25,
@@ -98,7 +98,7 @@
         },
         "first_window_ms": 805.582,
         "clean_shutdown": true,
-        "all_history_committed_ms": 1381.695,
+        "active_history_committed_ms": 1381.695,
         "peak_tree_working_set_bytes": 327045120,
         "peak_tree_private_bytes": 132157440,
         "sampled_tree_cpu_ms": 2437.5,
@@ -123,7 +123,7 @@
         "p95": 1955.058,
         "max": 1955.058
       },
-      "all_history_committed_ms": {
+      "active_history_committed_ms": {
         "min": 1665.781,
         "median": 1847.609,
         "p95": 1955.058,
@@ -155,7 +155,7 @@
         "p95": 1702.556,
         "max": 1702.556
       },
-      "all_history_committed_ms": {
+      "active_history_committed_ms": {
         "min": 1167.898,
         "median": 1381.695,
         "p95": 1702.556,

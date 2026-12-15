@@ -130,7 +130,7 @@ def launch(executable, profile, session, urls, restore, allow_forced):
     return {"application_events": summarize_events(read_events(event_dir), launch_ns),
             "first_window_ms": round(window_ms, 3) if window_ms is not None else None,
             "clean_shutdown": clean,
-            "all_history_committed_ms": round(committed_ms, 3),
+            "active_history_committed_ms": round(committed_ms, 3),
             "peak_tree_working_set_bytes": max((s.get("rss_bytes") or 0 for s in samples), default=0),
             "peak_tree_private_bytes": max((s.get("private_bytes") or 0 for s in samples), default=0),
             "sampled_tree_cpu_ms": cpu_ms, "samples": len(samples)}
@@ -201,7 +201,7 @@ def main():
                   "Application event timings require a build with performance instrumentation.",
                   "Forced cleanup invalidates clean-shutdown qualification.",
                   "Profiles are retained in the requested work directory."]}
-    metrics = ("first_window_ms", "all_history_committed_ms", "peak_tree_working_set_bytes",
+    metrics = ("first_window_ms", "active_history_committed_ms", "peak_tree_working_set_bytes",
                "peak_tree_private_bytes", "sampled_tree_cpu_ms")
     report["distributions"] = {
         phase: {metric: distribution([run[phase][metric] for run in results
